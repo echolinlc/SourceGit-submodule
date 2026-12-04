@@ -41,7 +41,7 @@
                          Text="{Binding Where, Mode=OneWay}"/>
               <TextBox Grid.Column="2" Height="26" Padding="6,0"
                        VerticalContentAlignment="Center"
-                       Watermark="版本(空=最新)"
+                       Watermark="版本(指定版本时必填)"
                        Text="{Binding Revision, Mode=TwoWay}"/>
             </Grid>
           </DataTemplate>
@@ -72,7 +72,7 @@
                          Text="{Binding SubmoduleName, Mode=OneWay}"/>
               <TextBox Grid.Column="2" Height="26" Padding="6,0"
                        VerticalContentAlignment="Center"
-                       Watermark="版本(空=最新)"
+                       Watermark="版本(指定版本时必填)"
                        Text="{Binding Revision, Mode=TwoWay}"/>
             </Grid>
           </DataTemplate>

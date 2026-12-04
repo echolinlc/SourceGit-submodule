@@ -41,6 +41,50 @@ namespace SourceGit.Batch
             var dirty = await _git.RunAsync(repoPath, "status --porcelain --ignore-submodules=all", cancellationToken).ConfigureAwait(false);
             snapshot.IsDirty = dirty.Ok && dirty.StdOut.Trim().Length > 0;
 
+            // Tags drive tag auto-bumping; without them the wizard can never offer a tag.
+            var tags = await _git.RunAsync(
+                repoPath,
+                "tag -l --format=%(refname:short)|%(creatordate:unix)",
+                cancellationToken).ConfigureAwait(false);
+
+            if (tags.Ok)
+            {
+                foreach (var raw in tags.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var line = raw.TrimEnd('\r');
+                    var parts = line.Split('|');
+                    if (parts.Length < 1 || string.IsNullOrWhiteSpace(parts[0]))
+                        continue;
+
+                    long.TryParse(parts.Length > 1 ? parts[1].Trim() : "0", out var created);
+                    snapshot.Tags.Add(new TagRef { Name = parts[0].Trim(), CreatedAtUnix = created });
+                }
+            }
+
+            // Local refs back the specified-revision fallback when the remote lacks a ref.
+            var refs = await _git.RunAsync(
+                repoPath,
+                "for-each-ref --format=%(objectname)%09%(refname) refs/heads refs/tags",
+                cancellationToken).ConfigureAwait(false);
+
+            if (refs.Ok)
+            {
+                foreach (var raw in refs.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var line = raw.TrimEnd('\r');
+                    var tab = line.IndexOf('\t');
+                    if (tab <= 0)
+                        continue;
+
+                    var sha = line.Substring(0, tab).Trim();
+                    var name = line.Substring(tab + 1).Trim();
+                    if (name.Length == 0)
+                        continue;
+
+                    snapshot.LocalRefs.Add(new RemoteRef { Name = name, Sha = sha });
+                }
+            }
+
             // gitlinks recorded at HEAD
             var gitlinks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var ls = await _git.RunAsync(repoPath, "ls-tree -r HEAD", cancellationToken).ConfigureAwait(false);
