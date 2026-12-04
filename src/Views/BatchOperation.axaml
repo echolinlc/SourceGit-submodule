@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="600"
+             x:Class="SourceGit.Views.BatchOperation"
+             x:DataType="vm:BatchOperation">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="520">
+    <StackPanel Orientation="Vertical" Margin="8,0" Spacing="6">
+
+      <!-- Title -->
+      <StackPanel Orientation="Horizontal">
+        <Path Width="16" Height="16" Data="{StaticResource Icons.Repositories}"/>
+        <TextBlock FontSize="18" Margin="8,0,0,0" Classes="bold" Text="批量操作"/>
+      </StackPanel>
+
+      <!-- Repositories -->
+      <TextBlock Classes="bold" Text="作用的仓库"/>
+      <ItemsControl ItemsSource="{Binding RepositoryRows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatchRepoRow">
+            <TextBlock Margin="8,0,0,0" FontSize="12" Text="{Binding Path, Mode=OneWay}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Submodule names (cross-repository, matched by .gitmodules name) -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="子模块名称（按 .gitmodules name 跨仓库匹配）"/>
+      <ItemsControl ItemsSource="{Binding Names}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatchNameOption">
+            <Grid ColumnDefinitions="180,*,130" Margin="0,1">
+              <CheckBox Grid.Column="0"
+                        Content="{Binding Name, Mode=OneWay}"
+                        IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="1"
+                         VerticalAlignment="Center"
+                         FontSize="11"
+                         TextTrimming="CharacterEllipsis"
+                         Text="{Binding Where, Mode=OneWay}"/>
+              <TextBox Grid.Column="2" Height="26" Padding="6,0"
+                       VerticalContentAlignment="Center"
+                       Watermark="版本(空=最新)"
+                       Text="{Binding Revision, Mode=TwoWay}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Operation: the 8-operation matrix -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="操作"/>
+      <CheckBox Content="到指定版本（不勾选 = 更新到最新）" IsChecked="{Binding TargetSpecified, Mode=TwoWay}"/>
+      <TextBox Height="28" Padding="6,0"
+               VerticalContentAlignment="Center"
+               Watermark="父仓库版本（空=最新），例如 main 或 v1.2.0"
+               Text="{Binding ParentRevision, Mode=TwoWay}"/>
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <CheckBox Content="及锁定" IsChecked="{Binding Lock, Mode=TwoWay}"/>
+        <CheckBox Content="递归" IsChecked="{Binding Recursive, Mode=TwoWay}"/>
+        <CheckBox Content="检出工作区" IsChecked="{Binding Checkout, Mode=TwoWay}"/>
+      </StackPanel>
+
+      <!-- Tag -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="打 tag（仅最外层父仓库）"/>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <CheckBox Content="锁定后打 tag" IsChecked="{Binding TagAfterLock, Mode=TwoWay}"/>
+        <ComboBox Width="120" Height="28" SelectedIndex="{Binding BumpIndex, Mode=TwoWay}">
+          <ComboBoxItem>小+1</ComboBoxItem>
+          <ComboBoxItem>中+1</ComboBoxItem>
+          <ComboBoxItem>大+1</ComboBoxItem>
+        </ComboBox>
+        <TextBlock VerticalAlignment="Center" FontSize="11" Text="按各仓库自身最新 tag 递增"/>
+      </StackPanel>
+
+      <Button Margin="0,8,0,0" HorizontalAlignment="Left"
+              Content="生成预览（不修改任何仓库）"
+              Click="OnAnalyze"/>
+
+      <!-- Preview -->
+      <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasPreview}">
+        <TextBlock Classes="bold" Margin="0,6,0,0" Text="分析预览"/>
+        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding PreviewSummary, Mode=OneWay}"/>
+        <ItemsControl ItemsSource="{Binding Preview}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BatchPreviewRow">
+              <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding Display, Mode=OneWay}"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock FontSize="11" TextWrapping="Wrap"
+                   Text="以上为预演结果，尚未修改任何仓库。点击「确定」执行。"/>
+      </StackPanel>
+
+      <!-- Result -->
+      <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasRun}">
+        <TextBlock Classes="bold" Margin="0,6,0,0" Text="执行结果"/>
+        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding ResultSummary, Mode=OneWay}"/>
+        <ItemsControl ItemsSource="{Binding Results}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding}"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock FontSize="11" TextWrapping="Wrap"
+                   Text="提交保存在本地，未推送。请在各仓库中确认后再推送。"/>
+      </StackPanel>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
