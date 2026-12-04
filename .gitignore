@@ -45,3 +45,6 @@ SourceGit.app/
 build.command
 src/Properties/launchSettings.json
 *.lscache
+
+# Local verification suites (kept out of the delivered fork on purpose)
+/test/
