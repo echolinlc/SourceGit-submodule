@@ -575,9 +575,6 @@ namespace SourceGit.Batch
 
             foreach (var container in needed)
             {
-                if (Directory.Exists(Path.Combine(container, ".git")))
-                    continue;
-
                 BatchPlanItem owner = null;
                 foreach (var item in allSubItems)
                 {
@@ -595,13 +592,31 @@ namespace SourceGit.Batch
                     continue;
 
                 var rel = RelativeToContainer(owner, owner.ContainerPath);
-                var rs = await _git.RunAsync(
-                    owner.ContainerPath,
-                    $"submodule update --init -- {GitArgs.Q(rel)}",
-                    cancellationToken).ConfigureAwait(false);
 
-                if (!rs.Ok)
-                    throw new BatchStepException($"初始化嵌套容器失败 ({owner.SubmodulePath}): {rs.Error}");
+                if (!Directory.Exists(Path.Combine(container, ".git")))
+                {
+                    var rs = await _git.RunAsync(
+                        owner.ContainerPath,
+                        $"submodule update --init -- {GitArgs.Q(rel)}",
+                        cancellationToken).ConfigureAwait(false);
+
+                    if (!rs.Ok)
+                        throw new BatchStepException($"初始化嵌套容器失败 ({owner.SubmodulePath}): {rs.Error}");
+                }
+
+                // A commit made inside the container must descend from that container's
+                // TARGET revision — otherwise the gitlink recorded above it would point at
+                // a history that never contains the revision we were asked for. So the
+                // container is moved to its target even in no-checkout mode; only the
+                // selected leaf submodules stay unmaterialised there.
+                if (string.IsNullOrEmpty(owner.TargetSha))
+                    continue;
+
+                await _git.RunAsync(container, "fetch --tags --prune", cancellationToken).ConfigureAwait(false);
+
+                var checkout = await _git.RunAsync(container, $"checkout --detach {owner.TargetSha}", cancellationToken).ConfigureAwait(false);
+                if (!checkout.Ok)
+                    throw new BatchStepException($"嵌套容器切换到目标版本失败 ({owner.SubmodulePath}): {checkout.Error}");
             }
         }
 

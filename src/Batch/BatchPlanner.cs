@@ -62,7 +62,7 @@ namespace SourceGit.Batch
                 await PlanParentAsync(plan, request, repo, target, probe, cancellationToken).ConfigureAwait(false);
 
                 var effective = await RefineBaselineAsync(request, repo, target, treeReader, probe, cancellationToken).ConfigureAwait(false);
-                await PlanSubmodulesAsync(plan, request, effective, target, recursive, probe, cancellationToken).ConfigureAwait(false);
+                await PlanSubmodulesAsync(plan, request, effective, target, recursive, probe, treeReader, cancellationToken).ConfigureAwait(false);
             }
 
             if (request.TagAfterLock)
@@ -305,6 +305,7 @@ namespace SourceGit.Batch
             BatchTarget target,
             bool recursive,
             IBatchProbe probe,
+            IBatchTreeReader treeReader,
             CancellationToken cancellationToken)
         {
             var selected = Select(repo, request, recursive);
@@ -358,6 +359,172 @@ namespace SourceGit.Batch
                     ? BatchItemAction.Checkout
                     : BatchItemAction.Update);
                 plan.Items.Add(item);
+            }
+
+            // Recursion must also cover descendants that exist only at the TARGET revision:
+            // updating a submodule can bring in nested submodules its recorded commit never had.
+            if (recursive && treeReader != null)
+                await ExpandTargetDescendantsAsync(plan, request, repo, target, treeReader, probe, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Walks the nested submodules recorded at each planned item's TARGET commit and
+        /// adds any that the snapshot (built from the recorded commit) did not know about.
+        /// </summary>
+        private static async Task ExpandTargetDescendantsAsync(
+            BatchPlan plan,
+            BatchRequest request,
+            RepositorySnapshot repo,
+            BatchTarget target,
+            IBatchTreeReader treeReader,
+            IBatchProbe probe,
+            CancellationToken cancellationToken)
+        {
+            var repoPath = BatchRequest.Normalize(repo.Path);
+            var planned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var queue = new Queue<BatchPlanItem>();
+
+            foreach (var item in plan.Items)
+            {
+                if (item.Kind != BatchItemKind.Submodule)
+                    continue;
+                if (!string.Equals(item.RepoPath, repoPath, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                planned.Add(BatchRequest.Normalize(item.SubmodulePath));
+                if (!string.IsNullOrEmpty(item.TargetSha))
+                    queue.Enqueue(item);
+            }
+
+            while (queue.Count > 0)
+            {
+                var parent = queue.Dequeue();
+
+                // The URL comes from the snapshot entry for that path.
+                SubmoduleRef source = null;
+                foreach (var candidate in repo.Submodules)
+                {
+                    if (string.Equals(
+                            BatchRequest.Normalize(candidate.Path),
+                            BatchRequest.Normalize(parent.SubmodulePath),
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        source = candidate;
+                        break;
+                    }
+                }
+
+                if (source == null || string.IsNullOrEmpty(source.Url))
+                    continue;
+
+                RevisionTree tree;
+                try
+                {
+                    tree = await treeReader.ReadTreeAsync(source.Url, parent.TargetSha, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (tree == null || tree.IsEmpty)
+                    continue;
+
+                var container = BatchRequest.CombinePath(repoPath, parent.SubmodulePath);
+
+                foreach (var child in tree.Submodules)
+                {
+                    var fullPath = BatchRequest.CombinePath(parent.SubmodulePath, child.Path);
+                    if (!planned.Add(BatchRequest.Normalize(fullPath)))
+                        continue;
+
+                    var reference = new SubmoduleRef
+                    {
+                        Name = child.Name,
+                        Path = fullPath,
+                        ParentChain = BatchRequest.Normalize(parent.SubmodulePath),
+                        Url = child.Url,
+                        Branch = child.Branch,
+                        Depth = parent.Depth + 1,
+                    };
+
+                    var item = new BatchPlanItem
+                    {
+                        RepoPath = repoPath,
+                        RepoName = repo.Name,
+                        Kind = BatchItemKind.Submodule,
+                        SubmoduleName = child.Name,
+                        SubmodulePath = BatchRequest.Normalize(fullPath),
+                        ParentChain = reference.ParentChain,
+                        Depth = reference.Depth,
+                        ContainerPath = container,
+                        CurrentSha = child.CurrentSha,
+                    };
+
+                    var rev = ResolveSubmoduleRev(request, repo, reference, child.Name, target);
+                    item.TargetRev = rev ?? string.Empty;
+
+                    if (string.IsNullOrWhiteSpace(rev))
+                    {
+                        if (target == BatchTarget.SpecifiedRevision)
+                        {
+                            // A nested layer that only exists at the target revision and has
+                            // no revision of its own just keeps the SHA that revision records.
+                            // Leaving it unmoved is correct; calling it unresolvable would
+                            // block a perfectly well-defined run.
+                            item.TargetSha = child.CurrentSha;
+                            item.Status = BatchItemStatus.NoChange;
+                            item.Action = BatchItemAction.None;
+                            item.Reason = "沿用目标版本记录的 SHA";
+                            plan.Items.Add(item);
+                            queue.Enqueue(item);
+                            continue;
+                        }
+
+                        item.Status = BatchItemStatus.Unresolved;
+                        item.Reason = "未指定版本";
+                        plan.Items.Add(item);
+                        continue;
+                    }
+
+                    var refs = await SafeListAsync(probe, child.Url, cancellationToken).ConfigureAwait(false);
+                    var sha = target == BatchTarget.Latest
+                        ? ResolveLatest(refs, child.Branch)
+                        : ResolveRevision(refs, rev);
+
+                    if (sha == null)
+                    {
+                        item.Status = BatchItemStatus.Unresolved;
+                        item.Reason = target == BatchTarget.Latest ? "无法解析远端分支" : "该远端不存在此版本";
+                        plan.Items.Add(item);
+                        continue;
+                    }
+
+                    if (string.Equals(sha, child.CurrentSha, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The nested layer only appears after the parent moves; it still needs
+                        // a gitlink, so treat the recorded SHA as the target.
+                        item.TargetSha = sha;
+                        item.Status = BatchItemStatus.Ready;
+                        item.Action = request.CheckoutMode == BatchCheckoutMode.Checkout
+                            ? BatchItemAction.Checkout
+                            : BatchItemAction.Update;
+                    }
+                    else
+                    {
+                        item.TargetSha = sha;
+                        Settle(item, request.CheckoutMode == BatchCheckoutMode.Checkout
+                            ? BatchItemAction.Checkout
+                            : BatchItemAction.Update);
+                    }
+
+                    plan.Items.Add(item);
+                    queue.Enqueue(item);
+                }
             }
         }
 

@@ -173,7 +173,13 @@ namespace SourceGit.Batch
             if (relative.Contains("://") ||
                 relative.StartsWith("git@", StringComparison.OrdinalIgnoreCase) ||
                 relative.StartsWith("/", StringComparison.Ordinal) ||
+                relative.StartsWith("\\", StringComparison.Ordinal) ||
                 relative.StartsWith("~", StringComparison.Ordinal))
+                return relative;
+
+            // A Windows drive path (E:\repo or E:/repo) is absolute too, even though it has
+            // no scheme; treating it as relative would mangle it.
+            if (relative.Length >= 2 && relative[1] == ':' && char.IsLetter(relative[0]))
                 return relative;
 
             if (string.IsNullOrWhiteSpace(superprojectUrl))
