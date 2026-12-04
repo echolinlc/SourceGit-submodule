@@ -81,6 +81,29 @@ namespace SourceGit.Batch
         Update,
     }
 
+    /// <summary>
+    /// Builds one of the 8 operations from the three independent toggles the wizard
+    /// exposes: target, lock and recursion.
+    /// </summary>
+    public static class BatchOperationFactory
+    {
+        public static BatchOperation From(bool specifiedRevision, bool applyLock, bool recursive)
+        {
+            if (specifiedRevision)
+            {
+                if (recursive)
+                    return applyLock ? BatchOperation.CheckoutRevisionAndLockRecursive : BatchOperation.CheckoutRevisionRecursive;
+
+                return applyLock ? BatchOperation.CheckoutRevisionAndLock : BatchOperation.CheckoutRevision;
+            }
+
+            if (recursive)
+                return applyLock ? BatchOperation.UpdateLatestAndLockRecursive : BatchOperation.UpdateLatestRecursive;
+
+            return applyLock ? BatchOperation.UpdateLatestAndLock : BatchOperation.UpdateLatest;
+        }
+    }
+
     public static class BatchOperationExtensions
     {
         public static BatchTarget Target(this BatchOperation op)

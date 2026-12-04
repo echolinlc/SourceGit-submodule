@@ -630,17 +630,7 @@ namespace SourceGit.ViewModels
 
         private BatchOp ToOperation()
         {
-            return (TargetSpecified, Lock, Recursive) switch
-            {
-                (false, false, false) => BatchOp.UpdateLatest,
-                (false, true, false) => BatchOp.UpdateLatestAndLock,
-                (false, false, true) => BatchOp.UpdateLatestRecursive,
-                (false, true, true) => BatchOp.UpdateLatestAndLockRecursive,
-                (true, false, false) => BatchOp.CheckoutRevision,
-                (true, true, false) => BatchOp.CheckoutRevisionAndLock,
-                (true, false, true) => BatchOp.CheckoutRevisionRecursive,
-                _ => BatchOp.CheckoutRevisionAndLockRecursive,
-            };
+            return BatchOperationFactory.From(TargetSpecified, Lock, Recursive);
         }
 
         private static string GitExecutable => Native.OS.GitExecutable;
