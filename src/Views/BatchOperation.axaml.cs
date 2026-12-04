@@ -17,5 +17,13 @@ namespace SourceGit.Views
 
             e.Handled = true;
         }
+
+        private async void OnPushSelected(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.BatchOperation vm)
+                await vm.PushSelectedAsync();
+
+            e.Handled = true;
+        }
     }
 }

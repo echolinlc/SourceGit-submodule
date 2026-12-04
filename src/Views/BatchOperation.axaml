@@ -138,6 +138,25 @@
                    Text="提交保存在本地，未推送。请在各仓库中确认后再推送。"/>
       </StackPanel>
 
+      <!-- Pending push: manual confirmation after automatic commit -->
+      <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasPendingPush}">
+        <TextBlock Classes="bold" Margin="0,6,0,0" Text="待推送提交（需人工确认）"/>
+        <TextBlock FontSize="11" TextWrapping="Wrap"
+                   Text="已自动提交，但不会自动推送。勾选后点击「推送选中」；嵌套时内层会先于外层推送。"/>
+        <ItemsControl ItemsSource="{Binding PendingPushes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BatchPendingPush">
+              <CheckBox Margin="0,1"
+                        Content="{Binding Display, Mode=OneWay}"
+                        IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Margin="0,4,0,0" HorizontalAlignment="Left"
+                Content="推送选中"
+                Click="OnPushSelected"/>
+      </StackPanel>
+
     </StackPanel>
   </ScrollViewer>
 </UserControl>

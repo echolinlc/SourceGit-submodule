@@ -69,6 +69,38 @@ namespace SourceGit.ViewModels
         private string _revision = string.Empty;
     }
 
+    /// <summary>A lock commit waiting for a manually confirmed push.</summary>
+    public class BatchPendingPush : ObservableObject
+    {
+        public string ContainerPath { get; init; } = string.Empty;
+
+        public string RepoName { get; init; } = string.Empty;
+
+        public string Branch { get; init; } = string.Empty;
+
+        public string Sha { get; init; } = string.Empty;
+
+        public string Subject { get; init; } = string.Empty;
+
+        /// <summary>Container nesting depth; deeper layers must be pushed first.</summary>
+        public int Depth { get; init; }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set => SetProperty(ref _isSelected, value);
+        }
+
+        public string Display =>
+            $"{RepoName}  [{Branch}]  {Short(Sha)}  {Subject}" +
+            (Depth > 1 ? $"   (第 {Depth} 层，需先推送内层)" : string.Empty);
+
+        private static string Short(string sha) =>
+            string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
+
+        private bool _isSelected = true;
+    }
+
     /// <summary>One selected repository, for display.</summary>
     public class BatchRepoRow
     {
@@ -134,6 +166,9 @@ namespace SourceGit.ViewModels
         public ObservableCollection<BatchPreviewRow> Preview { get; } = [];
 
         public ObservableCollection<string> Results { get; } = [];
+
+        /// <summary>Lock commits created by the last run, awaiting a human-confirmed push.</summary>
+        public ObservableCollection<BatchPendingPush> PendingPushes { get; } = [];
 
         /// <summary>True: one revision per name (default). False: one revision per pair.</summary>
         public bool PerItemMode
@@ -210,6 +245,8 @@ namespace SourceGit.ViewModels
         }
 
         public bool HasRun => Results.Count > 0;
+
+        public bool HasPendingPush => PendingPushes.Count > 0;
 
         public string ResultSummary
         {
@@ -415,7 +452,28 @@ namespace SourceGit.ViewModels
 
                 _report = report;
                 _executed = true;
+
+                // Deeper layers are pushed first: an outer gitlink must never be published
+                // before the commit it references exists on the inner remote.
+                var pending = report.PendingPush
+                    .Select(c => new BatchPendingPush
+                    {
+                        ContainerPath = c.ContainerPath,
+                        RepoName = Path.GetFileName(c.ContainerPath),
+                        Branch = c.Branch,
+                        Sha = c.Sha,
+                        Subject = c.Subject,
+                        Depth = DepthOf(c.ContainerPath),
+                    })
+                    .OrderByDescending(p => p.Depth)
+                    .ToList();
+
+                PendingPushes.Clear();
+                foreach (var p in pending)
+                    PendingPushes.Add(p);
+
                 OnPropertyChanged(nameof(HasRun));
+                OnPropertyChanged(nameof(HasPendingPush));
                 ResultSummary = report.Summary();
                 ProgressDescription = "执行完成。提交未推送，点击确定关闭。";
             }
@@ -441,6 +499,81 @@ namespace SourceGit.ViewModels
             await ExecuteAsync();
             return false;
         }
+
+        /// <summary>
+        /// Pushes the lock commits the user ticked. Never runs automatically — this is the
+        /// human confirmation step after an automatic commit.
+        /// </summary>
+        public async Task PushSelectedAsync()
+        {
+            var targets = PendingPushes.Where(p => p.IsSelected).ToList();
+            if (targets.Count == 0)
+                return;
+
+            InProgress = true;
+            try
+            {
+                var git = CreateRunner();
+                foreach (var target in targets)
+                {
+                    ProgressDescription = $"推送 {target.RepoName} …";
+
+                    if (string.IsNullOrEmpty(target.Branch) || target.Branch == "(detached)")
+                    {
+                        Results.Add($"✗ {target.RepoName}: detached HEAD，请手动推送");
+                        continue;
+                    }
+
+                    var rs = await git.RunAsync(
+                        target.ContainerPath,
+                        $"push --no-verify origin {GitArgs.Q(target.Branch)}",
+                        CancellationToken.None);
+
+                    if (rs.Ok)
+                    {
+                        Results.Add($"↑ 已推送 {target.RepoName} [{target.Branch}] {Short(target.Sha)}");
+                        target.IsSelected = false;
+                    }
+                    else
+                    {
+                        Results.Add($"✗ 推送失败 {target.RepoName}: {rs.Error}");
+                    }
+                }
+
+                for (var i = PendingPushes.Count - 1; i >= 0; i--)
+                {
+                    if (!PendingPushes[i].IsSelected)
+                        PendingPushes.RemoveAt(i);
+                }
+
+                OnPropertyChanged(nameof(HasPendingPush));
+                ProgressDescription = "推送完成";
+            }
+            finally
+            {
+                InProgress = false;
+            }
+        }
+
+        /// <summary>Nesting depth of a container: 1 for a top-level repository, 2 for a nested one.</summary>
+        private int DepthOf(string containerPath)
+        {
+            var norm = BatchRequest.Normalize(containerPath);
+            foreach (var repo in Repositories)
+            {
+                var root = BatchRequest.Normalize(repo);
+                if (string.Equals(norm, root, StringComparison.OrdinalIgnoreCase))
+                    return 1;
+
+                if (norm.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
+                    return norm.Substring(root.Length + 1).Count(c => c == '/') + 2;
+            }
+
+            return 1;
+        }
+
+        private static string Short(string sha) =>
+            string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
 
         private BatchRequest BuildRequest()
         {
