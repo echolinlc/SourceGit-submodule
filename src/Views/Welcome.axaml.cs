@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -180,6 +182,38 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
+                // --- batch operations -------------------------------------------------
+                var selectedRepos = SelectedRepositoryPaths(node);
+                var batch = new MenuItem();
+                batch.Header = selectedRepos.Count > 0
+                    ? $"{App.Text("Welcome.BatchOperation")} ({selectedRepos.Count})"
+                    : App.Text("Welcome.BatchOperation");
+                batch.Icon = this.CreateMenuIcon("Icons.Repositories");
+                batch.IsEnabled = selectedRepos.Count > 0;
+                batch.Click += (_, e) =>
+                {
+                    ShowBatchSelection(selectedRepos);
+                    e.Handled = true;
+                };
+
+                var batchGroup = new MenuItem();
+                batchGroup.Header = App.Text("Welcome.BatchOperationGroup");
+                batchGroup.Icon = this.CreateMenuIcon("Icons.Folder.Open");
+                batchGroup.Click += (_, e) =>
+                {
+                    ShowBatchSelection(Batch.BatchRepositorySelection.ResolveSubtree(ToBatchNode(node)));
+                    e.Handled = true;
+                };
+
+                var batchAll = new MenuItem();
+                batchAll.Header = App.Text("Welcome.BatchOperationAll");
+                batchAll.Icon = this.CreateMenuIcon("Icons.Repositories");
+                batchAll.Click += (_, e) =>
+                {
+                    ShowBatchSelection(AllRepositoryPaths());
+                    e.Handled = true;
+                };
+
                 if (!node.IsRepository)
                 {
                     if (node.SubNodes.Count > 0)
@@ -258,10 +292,82 @@ namespace SourceGit.Views
                     menu.Items.Add(delete);
                 }
 
+                menu.Items.Add(new MenuItem() { Header = "-" });
+                menu.Items.Add(batch);
+                if (!node.IsRepository)
+                    menu.Items.Add(batchGroup);
+                menu.Items.Add(batchAll);
+
                 menu.Open(grid);
             }
 
             ev.Handled = true;
+        }
+
+        /// <summary>
+        /// Repository paths a batch operation covers for the current selection.
+        /// Right-clicking a node that is not part of the selection acts on that node
+        /// alone, which is the usual multi-select context-menu behaviour.
+        /// </summary>
+        private List<string> SelectedRepositoryPaths(ViewModels.RepositoryNode clicked)
+        {
+            var nodes = new List<ViewModels.RepositoryNode>();
+            if (TreeContainer.SelectedItems != null)
+            {
+                foreach (var item in TreeContainer.SelectedItems)
+                {
+                    if (item is ViewModels.RepositoryNode node)
+                        nodes.Add(node);
+                }
+            }
+
+            if (clicked != null && !nodes.Contains(clicked))
+                nodes = [clicked];
+
+            return Batch.BatchRepositorySelection.ResolveSelected(nodes.Select(ToBatchNode));
+        }
+
+        private static List<string> AllRepositoryPaths()
+        {
+            return Batch.BatchRepositorySelection.ResolveAll(
+                ViewModels.Preferences.Instance.RepositoryNodes.Select(ToBatchNode));
+        }
+
+        private static Batch.BatchRepositoryNode ToBatchNode(ViewModels.RepositoryNode node)
+        {
+            var result = new Batch.BatchRepositoryNode
+            {
+                IsRepository = node.IsRepository,
+                DisplayName = node.Name,
+                Path = node.IsRepository ? node.Id : string.Empty,
+            };
+
+            foreach (var child in node.SubNodes)
+                result.Children.Add(ToBatchNode(child));
+
+            return result;
+        }
+
+        /// <summary>
+        /// Entry point for batch operations. P4 replaces this with the wizard; for now it
+        /// confirms what the selection resolved to, so the wiring is observable.
+        /// </summary>
+        private async void ShowBatchSelection(List<string> repositories)
+        {
+            if (repositories.Count == 0)
+            {
+                Models.Notification.Send("Batch", App.Text("Welcome.BatchOperationEmpty"), true);
+                return;
+            }
+
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
+                return;
+
+            var vm = new ViewModels.BatchOperation(repositories);
+            ctx.Popup = vm;
+            await vm.LoadAsync();
+
         }
 
         private void OnPointerPressedTreeNode(object sender, PointerPressedEventArgs e)
