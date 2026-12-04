@@ -254,9 +254,13 @@ namespace SourceGit.ViewModels
             private set => SetProperty(ref _resultSummary, value);
         }
 
-        public BatchOperation(List<string> repositories)
+        public BatchOperation(List<string> repositories, IEnumerable<string> preselectNames = null)
         {
             Repositories = repositories ?? [];
+            _preselectNames = preselectNames?
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .ToList() ?? [];
+
             foreach (var path in Repositories)
                 RepositoryRows.Add(new BatchRepoRow { Path = path, Name = Path.GetFileName(path) });
             ProgressDescription = "读取仓库…";
@@ -312,6 +316,8 @@ namespace SourceGit.ViewModels
                         Name = kv.Key,
                         Where = string.Join(", ", kv.Value.Where.Take(4)) +
                                 (kv.Value.Where.Count > 4 ? $" +{kv.Value.Where.Count - 4}" : string.Empty),
+                        IsSelected = _preselectNames.Count == 0 || _preselectNames.Any(n =>
+                            string.Equals(n, kv.Key, StringComparison.OrdinalIgnoreCase)),
                     });
                 }
 
@@ -649,6 +655,7 @@ namespace SourceGit.ViewModels
         }
 
         private readonly List<RepositorySnapshot> _snapshots = [];
+        private readonly List<string> _preselectNames = [];
         private BatchObjectCache _cache;
         private LsRemoteProbe _probe;
         private BatchPlan _plan;

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -323,11 +325,59 @@ namespace SourceGit.Views
                     menu.Items.Add(histories);
                     menu.Items.Add(new MenuItem() { Header = "-" });
                     menu.Items.Add(copy);
+                    // Batch operation over whatever is currently selected in this list.
+                    var list = control.GetVisualAncestors().OfType<ListBox>().FirstOrDefault();
+                    var chosen = new List<string>();
+                    if (list?.SelectedItems != null)
+                    {
+                        foreach (var item in list.SelectedItems)
+                        {
+                            var module = item switch
+                            {
+                                ViewModels.SubmoduleTreeNode node => node.Module,
+                                Models.Submodule m => m,
+                                _ => null,
+                            };
+
+                            if (module != null && !string.IsNullOrWhiteSpace(module.Name))
+                                chosen.Add(module.Name);
+                        }
+                    }
+
+                    var batch = new MenuItem();
+                    batch.Header = chosen.Count > 1
+                        ? $"{App.Text("Welcome.BatchOperation")} ({chosen.Count})"
+                        : App.Text("Welcome.BatchOperation");
+                    batch.Icon = this.CreateMenuIcon("Icons.Repositories");
+                    batch.Click += (_, ev) =>
+                    {
+                        OpenBatchOperation(repo, chosen);
+                        ev.Handled = true;
+                    };
+
+                    menu.Items.Add(new MenuItem() { Header = "-" });
+                    menu.Items.Add(batch);
+
                     menu.Open(control);
                 }
             }
 
             e.Handled = true;
+        }
+
+        /// <summary>
+        /// Opens the batch wizard scoped to this repository, pre-selecting the submodule
+        /// names chosen in the sidebar.
+        /// </summary>
+        private void OpenBatchOperation(ViewModels.Repository repo, List<string> submoduleNames)
+        {
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
+                return;
+
+            var vm = new ViewModels.BatchOperation([repo.FullPath], submoduleNames);
+            ctx.Popup = vm;
+            _ = vm.LoadAsync();
         }
 
         private void OnKeyDown(object sender, KeyEventArgs e)

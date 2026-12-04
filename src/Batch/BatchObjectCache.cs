@@ -163,6 +163,9 @@ namespace SourceGit.Batch
         /// Resolves a .gitmodules URL against its superproject URL. Git treats the
         /// superproject URL as a directory, so "../child.git" from
         /// "http://h/proj/parent.git" becomes "http://h/proj/child.git".
+        ///
+        /// The superproject may also be a plain local path (no scheme), which is common
+        /// for fixtures and for repositories reached over a shared drive.
         /// </summary>
         internal static string ResolveUrl(string superprojectUrl, string relative)
         {
@@ -174,41 +177,59 @@ namespace SourceGit.Batch
                 relative.StartsWith("git@", StringComparison.OrdinalIgnoreCase) ||
                 relative.StartsWith("/", StringComparison.Ordinal) ||
                 relative.StartsWith("\\", StringComparison.Ordinal) ||
-                relative.StartsWith("~", StringComparison.Ordinal))
-                return relative;
-
-            // A Windows drive path (E:\repo or E:/repo) is absolute too, even though it has
-            // no scheme; treating it as relative would mangle it.
-            if (relative.Length >= 2 && relative[1] == ':' && char.IsLetter(relative[0]))
+                relative.StartsWith("~", StringComparison.Ordinal) ||
+                IsDrivePath(relative))
                 return relative;
 
             if (string.IsNullOrWhiteSpace(superprojectUrl))
                 return relative;
 
+            // Split the superproject into an unchanged prefix (scheme or drive) and the
+            // path segments that ".." is allowed to walk up.
+            string prefix;
+            string rest;
             var schemeEnd = superprojectUrl.IndexOf("://", StringComparison.Ordinal);
-            if (schemeEnd < 0)
-                return relative;
+            if (schemeEnd >= 0)
+            {
+                prefix = superprojectUrl.Substring(0, schemeEnd + 3);
+                rest = superprojectUrl.Substring(schemeEnd + 3).TrimEnd('/');
+            }
+            else if (IsDrivePath(superprojectUrl))
+            {
+                prefix = superprojectUrl.Substring(0, 2) + "/";
+                rest = superprojectUrl.Substring(2).TrimStart('\\', '/').TrimEnd('\\', '/');
+            }
+            else
+            {
+                prefix = string.Empty;
+                rest = superprojectUrl.TrimEnd('\\', '/');
+            }
 
-            var scheme = superprojectUrl.Substring(0, schemeEnd + 3);
-            var rest = superprojectUrl.Substring(schemeEnd + 3).TrimEnd('/');
-            var segments = new List<string>(rest.Split('/'));
-            segments.AddRange(relative.Split('/'));
+            var segments = new List<string>(rest.Split('/', '\\'));
+            segments.AddRange(relative.Split('/', '\\'));
 
             var stack = new List<string>();
             foreach (var segment in segments)
             {
                 if (segment.Length == 0 || segment == ".")
                     continue;
+
                 if (segment == "..")
                 {
                     if (stack.Count > 0)
                         stack.RemoveAt(stack.Count - 1);
                     continue;
                 }
+
                 stack.Add(segment);
             }
 
-            return scheme + string.Join("/", stack);
+            return prefix + string.Join("/", stack);
+        }
+
+        private static bool IsDrivePath(string value)
+        {
+            return value.Length >= 2 && value[1] == ':' && char.IsLetter(value[0]);
         }
 
         private static string Q(string value) => GitArgs.Q(value);
