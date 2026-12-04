@@ -94,7 +94,7 @@ namespace SourceGit.Commands
 
                                 if (m == null)
                                 {
-                                    m = new ModuleInfo();
+                                    m = new ModuleInfo() { Name = name };
                                     modules.Add(name, m);
                                 }
                             }
@@ -112,6 +112,7 @@ namespace SourceGit.Commands
                     {
                         if (map.TryGetValue(kv.Value.Path, out var m))
                         {
+                            m.Name = kv.Value.Name;
                             m.URL = kv.Value.URL;
                             m.Branch = kv.Value.Branch;
                         }
@@ -153,6 +154,7 @@ namespace SourceGit.Commands
         {
             public string Path { get; set; } = string.Empty;
             public string URL { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
             public string Branch { get; set; } = "HEAD";
         }
     }
