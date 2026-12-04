@@ -39,6 +39,36 @@ namespace SourceGit.ViewModels
         private string _revision = string.Empty;
     }
 
+    /// <summary>One (repository, submodule) pair, used by the per-item version mode.</summary>
+    public class BatchItemOption : ObservableObject
+    {
+        public string RepoName { get; init; } = string.Empty;
+
+        public string RepoPath { get; init; } = string.Empty;
+
+        public string SubmoduleName { get; init; } = string.Empty;
+
+        public string SubmodulePath { get; init; } = string.Empty;
+
+        public string Display => $"{RepoName} / {SubmodulePath}";
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set => SetProperty(ref _isSelected, value);
+        }
+
+        /// <summary>Revision for this exact pair; empty falls back to the per-name value.</summary>
+        public string Revision
+        {
+            get => _revision;
+            set => SetProperty(ref _revision, value);
+        }
+
+        private bool _isSelected = true;
+        private string _revision = string.Empty;
+    }
+
     /// <summary>One selected repository, for display.</summary>
     public class BatchRepoRow
     {
@@ -98,9 +128,30 @@ namespace SourceGit.ViewModels
 
         public ObservableCollection<BatchNameOption> Names { get; } = [];
 
+        /// <summary>Every (repository, submodule) pair, for the per-item version mode.</summary>
+        public ObservableCollection<BatchItemOption> Items { get; } = [];
+
         public ObservableCollection<BatchPreviewRow> Preview { get; } = [];
 
         public ObservableCollection<string> Results { get; } = [];
+
+        /// <summary>True: one revision per name (default). False: one revision per pair.</summary>
+        public bool PerItemMode
+        {
+            get => _perItemMode;
+            set
+            {
+                if (SetProperty(ref _perItemMode, value))
+                {
+                    OnPropertyChanged(nameof(IsByNameMode));
+                    OnPropertyChanged(nameof(IsPerItemVisible));
+                }
+            }
+        }
+
+        public bool IsByNameMode => !_perItemMode;
+
+        public bool IsPerItemVisible => _perItemMode;
 
         public bool TargetSpecified
         {
@@ -225,6 +276,20 @@ namespace SourceGit.ViewModels
                         Where = string.Join(", ", kv.Value.Where.Take(4)) +
                                 (kv.Value.Where.Count > 4 ? $" +{kv.Value.Where.Count - 4}" : string.Empty),
                     });
+                }
+
+                foreach (var snapshot in _snapshots)
+                {
+                    foreach (var sub in snapshot.Submodules)
+                    {
+                        Items.Add(new BatchItemOption
+                        {
+                            RepoName = snapshot.Name,
+                            RepoPath = snapshot.Path,
+                            SubmoduleName = sub.Name,
+                            SubmodulePath = sub.Path,
+                        });
+                    }
                 }
 
                 _loaded = true;
@@ -390,13 +455,28 @@ namespace SourceGit.ViewModels
                 TagAfterLock = TagAfterLock,
             };
 
+            // Which names to operate on is independent of the revision mode, and applies
+            // to "更新到最新" just as much as to "到指定版本".
             foreach (var name in Names.Where(n => n.IsSelected))
             {
-                if (!string.IsNullOrWhiteSpace(name.Revision))
-                    request.VersionByName[name.Name] = name.Revision.Trim();
-
-                if (TargetSpecified && !request.SubmoduleNames.Contains(name.Name, StringComparer.OrdinalIgnoreCase))
+                if (!request.SubmoduleNames.Contains(name.Name, StringComparer.OrdinalIgnoreCase))
                     request.SubmoduleNames.Add(name.Name);
+
+                if (IsByNameMode && !string.IsNullOrWhiteSpace(name.Revision))
+                    request.VersionByName[name.Name] = name.Revision.Trim();
+            }
+
+            // Per-pair revisions override the per-name ones (逐项指定).
+            if (PerItemMode)
+            {
+                foreach (var item in Items.Where(i => i.IsSelected))
+                {
+                    if (!request.SubmoduleNames.Contains(item.SubmoduleName, StringComparer.OrdinalIgnoreCase))
+                        request.SubmoduleNames.Add(item.SubmoduleName);
+
+                    if (!string.IsNullOrWhiteSpace(item.Revision))
+                        request.VersionByPath[BatchRequest.IdentityKey(item.RepoPath, item.SubmodulePath)] = item.Revision.Trim();
+                }
             }
 
             if (TagAfterLock)
@@ -453,6 +533,7 @@ namespace SourceGit.ViewModels
         private bool _loaded;
         private bool _executed;
         private bool _targetSpecified;
+        private bool _perItemMode;
         private bool _lock = true;
         private bool _recursive;
         private bool _checkout = true;

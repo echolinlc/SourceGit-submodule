@@ -48,6 +48,37 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      <!-- Version assignment mode -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="版本指定方式"/>
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <RadioButton GroupName="batchvmode" Content="按名称统一（推荐）"
+                     IsChecked="{Binding IsByNameMode, Mode=OneWay}"
+                     IsHitTestVisible="False"/>
+        <RadioButton GroupName="batchvmode" Content="逐项指定"
+                     IsChecked="{Binding PerItemMode, Mode=TwoWay}"/>
+        <TextBlock VerticalAlignment="Center" FontSize="11"
+                   Text="统一：一个名称填一次，套用到所有仓库"/>
+      </StackPanel>
+
+      <!-- Per-item revisions -->
+      <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsPerItemVisible}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatchItemOption">
+            <Grid ColumnDefinitions="190,*,130" Margin="0,1">
+              <CheckBox Grid.Column="0"
+                        Content="{Binding Display, Mode=OneWay}"
+                        IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11"
+                         Text="{Binding SubmoduleName, Mode=OneWay}"/>
+              <TextBox Grid.Column="2" Height="26" Padding="6,0"
+                       VerticalContentAlignment="Center"
+                       Watermark="版本(空=最新)"
+                       Text="{Binding Revision, Mode=TwoWay}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <!-- Operation: the 8-operation matrix -->
       <TextBlock Classes="bold" Margin="0,6,0,0" Text="操作"/>
       <CheckBox Content="到指定版本（不勾选 = 更新到最新）" IsChecked="{Binding TargetSpecified, Mode=TwoWay}"/>
