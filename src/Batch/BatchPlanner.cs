@@ -1,0 +1,585 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SourceGit.Batch
+{
+    /// <summary>
+    /// Turns a <see cref="BatchRequest"/> plus repository snapshots into a
+    /// <see cref="BatchPlan"/>.
+    ///
+    /// This is deliberately pure: the only outside call it makes is a read-only
+    /// ls-remote through <see cref="IBatchProbe"/>. It never mutates a repository,
+    /// which is what lets the wizard show the outcome before executing.
+    /// </summary>
+    public static partial class BatchPlanner
+    {
+        public static Task<BatchPlan> PlanAsync(
+            BatchRequest request,
+            IReadOnlyList<RepositorySnapshot> repositories,
+            IBatchProbe probe,
+            CancellationToken cancellationToken = default)
+        {
+            return PlanAsync(request, repositories, probe, null, cancellationToken);
+        }
+
+        /// <param name="treeReader">
+        /// Optional. When supplied, submodules are planned against the parent's *target*
+        /// revision rather than today's HEAD — necessary because checking a parent out to
+        /// an older version can add or remove submodules entirely.
+        /// </param>
+        public static async Task<BatchPlan> PlanAsync(
+            BatchRequest request,
+            IReadOnlyList<RepositorySnapshot> repositories,
+            IBatchProbe probe,
+            IBatchTreeReader treeReader,
+            CancellationToken cancellationToken = default)
+        {
+            var plan = new BatchPlan
+            {
+                Operation = request.Operation,
+                CheckoutEnabled = request.CheckoutMode == BatchCheckoutMode.Checkout,
+                TagAfterLock = request.TagAfterLock,
+            };
+
+            if (repositories == null || repositories.Count == 0)
+                return plan;
+
+            var target = request.Operation.Target();
+            var recursive = request.Operation.IsRecursive();
+
+            var byPath = new Dictionary<string, RepositorySnapshot>(StringComparer.OrdinalIgnoreCase);
+            foreach (var repo in repositories)
+                byPath[BatchRequest.Normalize(repo.Path)] = repo;
+
+            foreach (var rawPath in request.Repositories)
+            {
+                if (!byPath.TryGetValue(BatchRequest.Normalize(rawPath), out var repo))
+                    continue;
+
+                await PlanParentAsync(plan, request, repo, target, probe, cancellationToken).ConfigureAwait(false);
+
+                var effective = await RefineBaselineAsync(request, repo, target, treeReader, probe, cancellationToken).ConfigureAwait(false);
+                await PlanSubmodulesAsync(plan, request, effective, target, recursive, probe, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (request.TagAfterLock)
+                BuildTagPlans(plan, request, byPath);
+
+            plan.Recount();
+            return plan;
+        }
+
+        /// <summary>
+        /// When the parent is being moved to a specified revision, the submodules that
+        /// exist afterwards are the ones recorded at THAT revision. Planning against
+        /// today's HEAD would try to lock submodules that no longer exist (or miss ones
+        /// that do), so the baseline is re-read from the parent's target tree.
+        /// </summary>
+        private static async Task<RepositorySnapshot> RefineBaselineAsync(
+            BatchRequest request,
+            RepositorySnapshot repo,
+            BatchTarget target,
+            IBatchTreeReader treeReader,
+            IBatchProbe probe,
+            CancellationToken cancellationToken)
+        {
+            if (target != BatchTarget.SpecifiedRevision || treeReader == null)
+                return repo;
+
+            var rev = Lookup(request.ParentRevisionByRepo, BatchRequest.Normalize(repo.Path));
+            if (string.IsNullOrWhiteSpace(rev))
+                rev = request.ParentRevision;
+            if (string.IsNullOrWhiteSpace(rev))
+                return repo;
+
+            var refs = await SafeListAsync(probe, repo.UpstreamUrl, cancellationToken).ConfigureAwait(false);
+            var sha = ResolveRevision(refs, rev) ?? ResolveRevision(repo.LocalRefs, rev);
+            if (string.IsNullOrEmpty(sha))
+                return repo;
+
+            RevisionTree tree;
+            try
+            {
+                tree = await treeReader.ReadTreeAsync(repo.UpstreamUrl, sha, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                return repo;
+            }
+
+            if (tree == null || tree.IsEmpty)
+                return repo;
+
+            // Keep the scalar state; replace only the submodule set.
+            var refined = new RepositorySnapshot
+            {
+                Path = repo.Path,
+                Name = repo.Name,
+                CurrentBranch = repo.CurrentBranch,
+                HeadSha = repo.HeadSha,
+                UpstreamUrl = repo.UpstreamUrl,
+                UpstreamBranch = repo.UpstreamBranch,
+                IsDirty = repo.IsDirty,
+                LocalRefs = repo.LocalRefs,
+                Tags = repo.Tags,
+            };
+
+            foreach (var sub in tree.Submodules)
+            {
+                refined.Submodules.Add(new SubmoduleRef
+                {
+                    Name = sub.Name,
+                    Path = sub.Path,
+                    ParentChain = string.Empty,
+                    Url = sub.Url,
+                    Branch = sub.Branch,
+                    Depth = 1,
+                    CurrentSha = sub.CurrentSha,
+                    IsInitialized = false,
+                });
+            }
+
+            // Retain nested entries whose top-level ancestor still exists at the target.
+            foreach (var existing in repo.Submodules)
+            {
+                if (existing.Depth < 2)
+                    continue;
+
+                var root = BatchRequest.Normalize(existing.ParentChain);
+                var slash = root.IndexOf('/');
+                if (slash > 0)
+                    root = root.Substring(0, slash);
+
+                foreach (var kept in refined.Submodules)
+                {
+                    if (string.Equals(kept.Path, root, StringComparison.OrdinalIgnoreCase))
+                    {
+                        refined.Submodules.Add(existing);
+                        break;
+                    }
+                }
+            }
+
+            return refined;
+        }
+
+        /// <summary>
+        /// Tag plans are produced only for the outermost repositories the user selected,
+        /// and only for those that actually have work to do. Nested layers are never
+        /// tagged — they only get their gitlink committed.
+        /// </summary>
+        private static void BuildTagPlans(
+            BatchPlan plan,
+            BatchRequest request,
+            Dictionary<string, RepositorySnapshot> byPath)
+        {
+            foreach (var rawPath in request.Repositories)
+            {
+                var path = BatchRequest.Normalize(rawPath);
+                if (!byPath.TryGetValue(path, out var repo))
+                    continue;
+
+                var hasWork = false;
+                foreach (var item in plan.Items)
+                {
+                    if (string.Equals(item.RepoPath, path, StringComparison.OrdinalIgnoreCase) &&
+                        item.Status == BatchItemStatus.Ready)
+                    {
+                        hasWork = true;
+                        break;
+                    }
+                }
+
+                if (!hasWork)
+                    continue;
+
+                var latest = VersionBumper.Latest(repo.Tags, request.VersionPolicy);
+                if (latest == null)
+                    continue;
+
+                var tagPlan = new BatchTagPlan
+                {
+                    RepoPath = path,
+                    RepoName = repo.Name,
+                    CurrentTag = latest.Original,
+                    Candidates = VersionBumper.Candidates(latest, repo.Tags, request.VersionPolicy),
+                };
+
+                if (request.TagBumpByRepo.TryGetValue(path, out var chosen))
+                    tagPlan.Selected = chosen;
+
+                plan.TagPlans.Add(tagPlan);
+            }
+        }
+
+        // ------------------------------------------------------------------ parent
+
+        private static async Task PlanParentAsync(
+            BatchPlan plan,
+            BatchRequest request,
+            RepositorySnapshot repo,
+            BatchTarget target,
+            IBatchProbe probe,
+            CancellationToken cancellationToken)
+        {
+            var item = new BatchPlanItem
+            {
+                RepoPath = BatchRequest.Normalize(repo.Path),
+                RepoName = repo.Name,
+                Kind = BatchItemKind.ParentRepository,
+                ContainerPath = BatchRequest.Normalize(repo.Path),
+                CurrentSha = repo.HeadSha,
+                Depth = 0,
+            };
+
+            if (target == BatchTarget.Latest)
+            {
+                if (string.IsNullOrEmpty(repo.UpstreamUrl))
+                {
+                    item.Status = BatchItemStatus.Skipped;
+                    item.Reason = "无上游远端，跳过父仓库更新";
+                    plan.Items.Add(item);
+                    return;
+                }
+
+                item.TargetRev = string.IsNullOrEmpty(repo.UpstreamBranch) ? "HEAD" : repo.UpstreamBranch;
+                var refs = await SafeListAsync(probe, repo.UpstreamUrl, cancellationToken).ConfigureAwait(false);
+                item.TargetSha = ResolveLatest(refs, repo.UpstreamBranch) ?? string.Empty;
+
+                if (string.IsNullOrEmpty(item.TargetSha))
+                {
+                    item.Status = BatchItemStatus.Unresolved;
+                    item.Reason = "无法解析上游分支";
+                }
+                else
+                {
+                    Settle(item, BatchItemAction.FastForward);
+                }
+            }
+            else
+            {
+                var rev = Lookup(request.ParentRevisionByRepo, item.RepoPath);
+                if (string.IsNullOrWhiteSpace(rev))
+                    rev = request.ParentRevision;
+                item.TargetRev = rev ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(rev))
+                {
+                    item.Status = BatchItemStatus.Unresolved;
+                    item.Reason = "未指定父仓库版本";
+                }
+                else
+                {
+                    var refs = await SafeListAsync(probe, repo.UpstreamUrl, cancellationToken).ConfigureAwait(false);
+                    var sha = ResolveRevision(refs, rev) ?? ResolveRevision(repo.LocalRefs, rev);
+                    item.TargetSha = sha ?? string.Empty;
+
+                    if (sha == null)
+                    {
+                        item.Status = BatchItemStatus.Unresolved;
+                        item.Reason = "该仓库不存在此版本";
+                    }
+                    else
+                    {
+                        Settle(item, BatchItemAction.Checkout);
+                    }
+                }
+            }
+
+            plan.Items.Add(item);
+        }
+
+        // -------------------------------------------------------------- submodules
+
+        private static async Task PlanSubmodulesAsync(
+            BatchPlan plan,
+            BatchRequest request,
+            RepositorySnapshot repo,
+            BatchTarget target,
+            bool recursive,
+            IBatchProbe probe,
+            CancellationToken cancellationToken)
+        {
+            var selected = Select(repo, request, recursive);
+
+            foreach (var (sub, pattern) in selected)
+            {
+                var repoPath = BatchRequest.Normalize(repo.Path);
+                var container = BatchRequest.CombinePath(repoPath, sub.ParentChain);
+
+                var item = new BatchPlanItem
+                {
+                    RepoPath = repoPath,
+                    RepoName = repo.Name,
+                    Kind = BatchItemKind.Submodule,
+                    SubmoduleName = sub.Name,
+                    SubmodulePath = BatchRequest.Normalize(sub.Path),
+                    ParentChain = BatchRequest.Normalize(sub.ParentChain),
+                    Depth = sub.Depth,
+                    ContainerPath = container,
+                    CurrentSha = sub.CurrentSha,
+                };
+
+                var rev = ResolveSubmoduleRev(request, repo, sub, pattern, target);
+                item.TargetRev = rev ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(rev))
+                {
+                    item.Status = BatchItemStatus.Unresolved;
+                    item.Reason = "未指定版本";
+                    plan.Items.Add(item);
+                    continue;
+                }
+
+                var refs = await SafeListAsync(probe, sub.Url, cancellationToken).ConfigureAwait(false);
+                var sha = target == BatchTarget.Latest
+                    ? ResolveLatest(refs, sub.Branch)
+                    : ResolveRevision(refs, rev);
+
+                if (sha == null)
+                {
+                    item.Status = BatchItemStatus.Unresolved;
+                    item.Reason = target == BatchTarget.Latest
+                        ? "无法解析远端分支"
+                        : "该远端不存在此版本";
+                    plan.Items.Add(item);
+                    continue;
+                }
+
+                item.TargetSha = sha;
+                Settle(item, request.CheckoutMode == BatchCheckoutMode.Checkout
+                    ? BatchItemAction.Checkout
+                    : BatchItemAction.Update);
+                plan.Items.Add(item);
+            }
+        }
+
+        /// <summary>
+        /// Picks the submodules a request targets. Name matching is cross-repository
+        /// by construction; recursion adds every descendant of a matched root, so
+        /// selecting "SoftPlat" recursively also covers "SoftPlat/lib".
+        /// </summary>
+        private static List<(SubmoduleRef Sub, string Pattern)> Select(
+            RepositorySnapshot repo,
+            BatchRequest request,
+            bool recursive)
+        {
+            var roots = new List<(SubmoduleRef Sub, string Pattern)>();
+            foreach (var sub in repo.Submodules)
+            {
+                var pattern = MatchPattern(sub.Name, request.SubmoduleNames, request.NameMatch);
+                if (pattern != null)
+                    roots.Add((sub, pattern));
+            }
+
+            if (!recursive)
+                return roots;
+
+            var result = new List<(SubmoduleRef, string)>(roots);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (root, _) in roots)
+                seen.Add(BatchRequest.Normalize(root.Path));
+
+            foreach (var (root, pattern) in roots)
+            {
+                var prefix = BatchRequest.Normalize(root.Path) + "/";
+                foreach (var sub in repo.Submodules)
+                {
+                    var path = BatchRequest.Normalize(sub.Path);
+                    if (seen.Contains(path))
+                        continue;
+
+                    var chain = BatchRequest.Normalize(sub.ParentChain);
+                    if (chain == BatchRequest.Normalize(root.Path) ||
+                        chain.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        seen.Add(path);
+                        result.Add((sub, pattern));
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static string ResolveSubmoduleRev(
+            BatchRequest request,
+            RepositorySnapshot repo,
+            SubmoduleRef sub,
+            string matchedPattern,
+            BatchTarget target)
+        {
+            if (target == BatchTarget.Latest)
+                return string.IsNullOrEmpty(sub.Branch) ? "HEAD" : sub.Branch;
+
+            var key = BatchRequest.IdentityKey(repo.Path, sub.Path);
+            if (Lookup(request.VersionByPath, key) is { Length: > 0 } byPath)
+                return byPath;
+
+            if (Lookup(request.VersionByName, sub.Name) is { Length: > 0 } byName)
+                return byName;
+
+            // The user may have typed an alias whose casing differs from the real
+            // .gitmodules name (e.g. "softplan" vs "SoftPlat").
+            if (Lookup(request.VersionByName, matchedPattern) is { Length: > 0 } byPattern)
+                return byPattern;
+
+            return string.Empty;
+        }
+
+        // --------------------------------------------------------------- resolution
+
+        private static void Settle(BatchPlanItem item, BatchItemAction action)
+        {
+            if (string.Equals(item.TargetSha, item.CurrentSha, StringComparison.OrdinalIgnoreCase))
+            {
+                item.Status = BatchItemStatus.NoChange;
+                item.Action = BatchItemAction.None;
+                item.Reason = "目标与当前相同";
+            }
+            else
+            {
+                item.Status = BatchItemStatus.Ready;
+                item.Action = action;
+            }
+        }
+
+        private static string ResolveLatest(IReadOnlyList<RemoteRef> refs, string branch)
+        {
+            if (refs == null || refs.Count == 0)
+                return null;
+
+            if (!string.IsNullOrEmpty(branch))
+            {
+                foreach (var r in refs)
+                    if (r.Name == "refs/heads/" + branch)
+                        return r.Sha;
+
+                foreach (var r in refs)
+                    if (r.IsHead && string.Equals(r.ShortName, branch, StringComparison.Ordinal))
+                        return r.Sha;
+            }
+
+            foreach (var r in refs)
+                if (r.Name == "HEAD")
+                    return r.Sha;
+
+            foreach (var r in refs)
+                if (r.IsHead)
+                    return r.Sha;
+
+            return null;
+        }
+
+        private static string ResolveRevision(IReadOnlyList<RemoteRef> refs, string rev)
+        {
+            if (string.IsNullOrWhiteSpace(rev))
+                return null;
+
+            // A raw SHA cannot be verified through ls-remote; accept it verbatim.
+            if (REG_SHA().IsMatch(rev))
+                return rev;
+
+            if (refs == null)
+                return null;
+
+            foreach (var r in refs)
+                if (r.Name == "refs/heads/" + rev)
+                    return r.Sha;
+
+            // Prefer the dereferenced (commit) form of an annotated tag, because a
+            // gitlink must point at a commit, not at the tag object.
+            foreach (var r in refs)
+                if (r.Name == "refs/tags/" + rev + "^{}")
+                    return r.Sha;
+
+            foreach (var r in refs)
+                if (r.Name == "refs/tags/" + rev)
+                    return r.Sha;
+
+            foreach (var r in refs)
+                if (string.Equals(r.ShortName, rev, StringComparison.Ordinal))
+                    return r.Sha;
+
+            return null;
+        }
+
+        private static async Task<IReadOnlyList<RemoteRef>> SafeListAsync(
+            IBatchProbe probe,
+            string url,
+            CancellationToken cancellationToken)
+        {
+            if (probe == null || string.IsNullOrWhiteSpace(url))
+                return [];
+
+            try
+            {
+                return await probe.ListRemoteRefsAsync(url, cancellationToken).ConfigureAwait(false) ?? [];
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                return [];
+            }
+        }
+
+        // ----------------------------------------------------------------- matching
+
+        private static string MatchPattern(string name, IReadOnlyList<string> patterns, BatchNameMatch mode)
+        {
+            if (string.IsNullOrEmpty(name) || patterns == null)
+                return null;
+
+            foreach (var pattern in patterns)
+            {
+                if (string.IsNullOrWhiteSpace(pattern))
+                    continue;
+
+                var hit = mode switch
+                {
+                    BatchNameMatch.Exact => name == pattern,
+                    BatchNameMatch.Contains => name.Contains(pattern, StringComparison.OrdinalIgnoreCase),
+                    BatchNameMatch.Regex => SafeRegexMatch(name, pattern),
+                    _ => string.Equals(name, pattern, StringComparison.OrdinalIgnoreCase),
+                };
+
+                if (hit)
+                    return pattern;
+            }
+
+            return null;
+        }
+
+        private static bool SafeRegexMatch(string name, string pattern)
+        {
+            try
+            {
+                return Regex.IsMatch(name, pattern, RegexOptions.IgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string Lookup(Dictionary<string, string> map, string key)
+        {
+            if (map == null || string.IsNullOrEmpty(key))
+                return null;
+            return map.TryGetValue(key, out var value) ? value : null;
+        }
+
+        [GeneratedRegex("^[0-9a-fA-F]{7,40}$")]
+        private static partial Regex REG_SHA();
+    }
+}
