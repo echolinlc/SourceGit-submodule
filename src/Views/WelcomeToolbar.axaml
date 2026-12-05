@@ -8,6 +8,28 @@
              x:DataType="vm:Welcome">
   <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
     <StackPanel Grid.Column="0" Orientation="Horizontal">
+      <Button Classes="icon_button" Width="32" ToolTip.Tip="{DynamicResource Text.Welcome.AddSource}">
+        <Button.Flyout>
+          <MenuFlyout>
+            <MenuItem Header="{DynamicResource Text.Welcome.AddSource.Folder}" Click="OnAddLocalFolderSource">
+              <MenuItem.Icon>
+                <Path Width="12" Height="12" Data="{DynamicResource Icons.Folder.Add}"/>
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Text.Welcome.AddSource.Remote}" Click="OnAddRemoteSource">
+              <MenuItem.Icon>
+                <Path Width="12" Height="12" Data="{DynamicResource Icons.Repositories}"/>
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Text.Welcome.AddSource.Single}" Command="{Binding OpenLocalRepository}">
+              <MenuItem.Icon>
+                <Path Width="12" Height="12" Data="{DynamicResource Icons.Folder.Open}"/>
+              </MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
+        <Path Width="16" Height="16" Data="{DynamicResource Icons.Repositories}" Margin="0,2,0,0"/>
+      </Button>
       <Button Classes="icon_button" Width="32" Command="{Binding Clone}">
         <ToolTip.Tip>
           <TextBlock>

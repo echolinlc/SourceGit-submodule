@@ -1046,6 +1046,10 @@ Manually add a branch/tag history filter will disable this feature automatically
   <x:String x:Key="Text.Welcome.BatchOperation" xml:space="preserve">Batch Operation...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationAll" xml:space="preserve">Batch Operation on All Repositories...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationGroup" xml:space="preserve">Batch Operation in This Group...</x:String>
+  <x:String x:Key="Text.Welcome.AddSource" xml:space="preserve">Add source</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Folder" xml:space="preserve">Local folder…</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Remote" xml:space="preserve">Remote URL…</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Single" xml:space="preserve">Single repository…</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationHint" xml:space="preserve">Batch operation on the selected repositories (right-click works too)</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationEmpty" xml:space="preserve">Select at least one repository in the tree below first (hold Ctrl to multi-select).</x:String>
   <x:String x:Key="Text.Welcome.Clone" xml:space="preserve">Clone Repository</x:String>

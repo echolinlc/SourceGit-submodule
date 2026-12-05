@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="520"
+             x:Class="SourceGit.Views.AddRemoteSource"
+             x:DataType="vm:AddRemoteSource">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="460">
+    <StackPanel Orientation="Vertical" Margin="8,0" Spacing="6">
+
+      <StackPanel Orientation="Horizontal">
+        <Path Width="16" Height="16" Data="{StaticResource Icons.Repositories}"/>
+        <TextBlock FontSize="18" Margin="8,0,0,0" Classes="bold" Text="添加远程来源"/>
+      </StackPanel>
+
+      <TextBlock Classes="bold" Text="远程地址（项目页或单个仓库）"/>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox Grid.Column="0" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                 Watermark="例如 http://zzsv:6610/submodule-demo-project"
+                 Text="{Binding Url, Mode=TwoWay}"/>
+        <Button Grid.Column="1" Height="28" Margin="6,0,0,0" Content="检索" Click="OnDiscover"/>
+      </Grid>
+
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="凭据沿用 git 已保存的，无需手输。"/>
+
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="检索到的仓库" IsVisible="{Binding HasEntries}"/>
+      <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SourceEntryOption">
+            <CheckBox Margin="0,1" Content="{Binding Display, Mode=OneWay}"
+                      IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="操作方式"/>
+      <RadioButton GroupName="mode" Content="克隆到工作区（安全：先本地提交，确认后再推送）"
+                   IsChecked="{Binding DirectRemote, Converter={x:Static BoolConverters.Not}}"/>
+      <RadioButton GroupName="mode" Content="不克隆，直连远程（快：直接生成提交并推送，无法回滚）"
+                   IsChecked="{Binding DirectRemote, Mode=TwoWay}"/>
+
+      <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !DirectRemote}">
+        <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="克隆到 "/>
+        <TextBox Grid.Column="1" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                 Text="{Binding CloneDir, Mode=TwoWay}"/>
+      </Grid>
+
+      <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Status, Mode=OneWay}"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

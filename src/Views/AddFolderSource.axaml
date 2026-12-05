@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="420"
+             x:Class="SourceGit.Views.AddFolderSource"
+             x:DataType="vm:AddFolderSource">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="420">
+    <StackPanel Orientation="Vertical" Margin="8,0" Spacing="6">
+
+      <StackPanel Orientation="Horizontal">
+        <Path Width="16" Height="16" Data="{StaticResource Icons.Repositories}"/>
+        <TextBlock FontSize="18" Margin="8,0,0,0" Classes="bold" Text="添加本地文件夹来源"/>
+      </StackPanel>
+
+      <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="{Binding FolderDisplay, Mode=OneWay}"/>
+
+      <ItemsControl ItemsSource="{Binding Entries}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SourceEntryOption">
+            <CheckBox Margin="0,1" Content="{Binding Display, Mode=OneWay}"
+                      IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Status, Mode=OneWay}"/>
+
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="这些仓库会作为「本地文件夹来源」加入工作区；以后可在该来源上重新扫描 / 批量操作 / 移除。移除来源不会删除磁盘上的仓库。"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

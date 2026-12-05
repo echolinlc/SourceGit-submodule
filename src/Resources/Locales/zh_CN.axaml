@@ -1050,6 +1050,10 @@
   <x:String x:Key="Text.Welcome.BatchOperation" xml:space="preserve">批量操作...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationAll" xml:space="preserve">全部仓库批量操作...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationGroup" xml:space="preserve">分组内批量操作...</x:String>
+  <x:String x:Key="Text.Welcome.AddSource" xml:space="preserve">添加来源</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Folder" xml:space="preserve">本地文件夹…</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Remote" xml:space="preserve">远程地址…</x:String>
+  <x:String x:Key="Text.Welcome.AddSource.Single" xml:space="preserve">单个仓库…</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationHint" xml:space="preserve">批量操作选中仓库（也可在仓库树上右键）</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationEmpty" xml:space="preserve">请先在下方仓库树中选中至少一个仓库（按住 Ctrl 可多选）。</x:String>
   <x:String x:Key="Text.Welcome.Clone" xml:space="preserve">克隆远程仓库</x:String>

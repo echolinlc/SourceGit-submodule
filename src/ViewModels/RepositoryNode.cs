@@ -42,7 +42,14 @@ namespace SourceGit.ViewModels
         public bool IsRepository
         {
             get => _isRepository;
-            set => SetProperty(ref _isRepository, value);
+            set
+            {
+                if (SetProperty(ref _isRepository, value))
+                {
+                    OnPropertyChanged(nameof(IsUncloned));
+                    OnPropertyChanged(nameof(IsSource));
+                }
+            }
         }
 
         public bool IsExpanded
@@ -82,6 +89,202 @@ namespace SourceGit.ViewModels
         {
             get => _status;
             set => SetProperty(ref _status, value);
+        }
+
+        // ---------------------------------------------------------------- sources
+
+        /// <summary>What this node stands for. None = a plain group, or a repository.</summary>
+        public RepositorySourceKind SourceKind
+        {
+            get => _sourceKind;
+            set
+            {
+                if (SetProperty(ref _sourceKind, value))
+                {
+                    OnPropertyChanged(nameof(IsSource));
+                    OnPropertyChanged(nameof(IsUncloned));
+                }
+            }
+        }
+
+        /// <summary>For a remote project: the base URL its repositories were listed from.</summary>
+        public string SourceUrl
+        {
+            get => _sourceUrl;
+            set => SetProperty(ref _sourceUrl, value);
+        }
+
+        /// <summary>For a remote project: where its repositories are cloned to.</summary>
+        public string CloneDir
+        {
+            get => _cloneDir;
+            set => SetProperty(ref _cloneDir, value);
+        }
+
+        /// <summary>For a remote project: operate straight on the remote, without cloning.</summary>
+        public bool DirectRemote
+        {
+            get => _directRemote;
+            set => SetProperty(ref _directRemote, value);
+        }
+
+        /// <summary>For a remote entry that is not cloned yet: its repository URL.</summary>
+        public string RemoteUrl
+        {
+            get => _remoteUrl;
+            set => SetProperty(ref _remoteUrl, value);
+        }
+
+        /// <summary>A folder or remote source whose children are the repositories it contains.</summary>
+        [JsonIgnore]
+        public bool IsSource =>
+            _sourceKind is RepositorySourceKind.LocalFolder or RepositorySourceKind.RemoteProject;
+
+        /// <summary>A repository that exists on a remote only, and has not been cloned.</summary>
+        [JsonIgnore]
+        public bool IsUncloned =>
+            !_isRepository && _sourceKind == RepositorySourceKind.RemoteEntry && !string.IsNullOrEmpty(_remoteUrl);
+
+        [JsonIgnore]
+        public bool IsRemoteProject => _sourceKind == RepositorySourceKind.RemoteProject;
+
+        /// <summary>A node that can have children: a plain group, or a source.</summary>
+        [JsonIgnore]
+        public bool IsContainer => !_isRepository && !IsUncloned;
+
+        /// <summary>Short label shown next to a source node.</summary>
+        [JsonIgnore]
+        public string SourceBadge => _sourceKind switch
+        {
+            RepositorySourceKind.LocalFolder => "本地来源",
+            RepositorySourceKind.RemoteProject => "远程来源",
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// Re-runs discovery for a source node and reconciles its children.
+        ///
+        /// Repositories are keyed by path across the whole tree, so one that is already
+        /// managed elsewhere is not duplicated; one that vanished from the folder is dropped.
+        /// </summary>
+        public async Task<int> RefreshSourceAsync()
+        {
+            if (!IsSource)
+                return 0;
+
+            var isLocal = _sourceKind == RepositorySourceKind.LocalFolder;
+            if (isLocal && !Directory.Exists(_id))
+                return 0;
+
+            var found = isLocal
+                ? await RepositorySourceOps.ScanAsync(_id)
+                : await RepositorySourceOps.DiscoverAsync(_sourceUrl);
+
+            var cloneRoot = _cloneDir;
+            if (!isLocal && string.IsNullOrWhiteSpace(cloneRoot))
+                cloneRoot = RepositorySourceOps.DefaultCloneDir(_sourceUrl);
+
+            var existing = new List<RepositoryNode>(SubNodes);
+
+            if (isLocal)
+            {
+                // Forget repositories that are no longer in the folder.
+                foreach (var child in existing)
+                {
+                    if (!child.IsRepository)
+                        continue;
+
+                    var stillThere = false;
+                    foreach (var entry in found)
+                    {
+                        if (string.Equals(entry.LocalPath, child.Id, StringComparison.OrdinalIgnoreCase))
+                        {
+                            stillThere = true;
+                            break;
+                        }
+                    }
+
+                    if (!stillThere)
+                        Preferences.Instance.RemoveNode(child, false);
+                }
+            }
+            else
+            {
+                // Remote entries are rebuilt from scratch; already cloned ones stay.
+                foreach (var child in existing)
+                {
+                    if (child.SourceKind == RepositorySourceKind.RemoteEntry)
+                        Preferences.Instance.RemoveNode(child, false);
+                }
+            }
+
+            foreach (var entry in found)
+            {
+                if (isLocal)
+                {
+                    Preferences.Instance.FindOrAddNodeByRepositoryPath(entry.LocalPath, this, false, false);
+                    continue;
+                }
+
+                var target = Path.Combine(cloneRoot, RepositorySourceOps.Sanitize(entry.Name)).Replace('\\', '/');
+                if (Directory.Exists(Path.Combine(target, ".git")))
+                {
+                    Preferences.Instance.FindOrAddNodeByRepositoryPath(target, this, false, false);
+                    continue;
+                }
+
+                var alreadyListed = false;
+                foreach (var child in SubNodes)
+                {
+                    if (child.SourceKind == RepositorySourceKind.RemoteEntry &&
+                        string.Equals(child.Id, target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        alreadyListed = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyListed)
+                {
+                    Preferences.Instance.AddNode(new RepositoryNode()
+                    {
+                        Id = target,
+                        Name = entry.Name,
+                        IsRepository = false,
+                        SourceKind = RepositorySourceKind.RemoteEntry,
+                        RemoteUrl = entry.RemoteUrl,
+                    }, this, false);
+                }
+            }
+
+            Preferences.Instance.Save();
+            Welcome.Instance.Refresh();
+            return SubNodes.Count;
+        }
+
+        /// <summary>Removes this source from the tree. Repositories on disk stay untouched.</summary>
+        public void RemoveSource()
+        {
+            Preferences.Instance.RemoveNode(this, false);
+            Preferences.Instance.Save();
+            Welcome.Instance.Refresh();
+        }
+
+        /// <summary>Clones a remote entry. Returns null on success, otherwise the error.</summary>
+        public async Task<string> CloneEntryAsync()
+        {
+            if (!IsUncloned)
+                return "该条目不是未克隆的远程仓库";
+
+            var error = await RepositorySourceOps.CloneAsync(_remoteUrl, _id);
+            if (error == null)
+            {
+                IsRepository = true;
+                Status = await new Commands.QueryRepositoryStatus(_id).GetResultAsync();
+                Preferences.Instance.Save();
+            }
+
+            return error;
         }
 
         public List<RepositoryNode> SubNodes
@@ -231,6 +434,11 @@ namespace SourceGit.ViewModels
         private bool _isExpanded = false;
         private bool _isVisible = true;
         private Models.RepositoryStatus _status = null;
+        private RepositorySourceKind _sourceKind = RepositorySourceKind.None;
+        private string _sourceUrl = string.Empty;
+        private string _cloneDir = string.Empty;
+        private bool _directRemote = false;
+        private string _remoteUrl = string.Empty;
         private DateTime _lastUpdateStatus = DateTime.UnixEpoch.ToLocalTime();
     }
 }

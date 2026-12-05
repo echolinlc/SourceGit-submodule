@@ -145,7 +145,7 @@
                                                 Focusable="False"
                                                 HorizontalAlignment="Center"
                                                 IsChecked="{Binding IsExpanded, Mode=OneWay}"
-                                                IsVisible="{Binding !IsRepository}"/>
+                                                IsVisible="{Binding IsContainer}"/>
 
               <v:Bookmark Grid.Column="1"
                           Width="14" Height="14"
@@ -160,7 +160,7 @@
                             HorizontalAlignment="Left"
                             Foreground="{DynamicResource Brush.FG1}"
                             IsChecked="{Binding IsExpanded}"
-                            IsVisible="{Binding !IsRepository}"/>
+                            IsVisible="{Binding IsContainer}"/>
 
               <StackPanel Grid.Column="2" Orientation="Horizontal" ClipToBounds="True">
                 <TextBlock VerticalAlignment="Center" Text="{Binding Name}"/>
@@ -177,7 +177,24 @@
                       Data="{StaticResource Icons.Error}"
                       Fill="Orange"
                       IsVisible="{Binding IsInvalid}"/>
+                <Border Margin="6,0,0,0" Padding="5,0" Height="18" CornerRadius="4"
+                        BorderThickness="1" BorderBrush="{DynamicResource Brush.FG2}"
+                        IsVisible="{Binding IsSource}">
+                  <TextBlock FontSize="11" VerticalAlignment="Center" Text="{Binding SourceBadge, Mode=OneWay}"/>
+                </Border>
+                <Border Margin="6,0,0,0" Padding="5,0" Height="18" CornerRadius="4"
+                        BorderThickness="1" BorderBrush="Orange"
+                        IsVisible="{Binding IsUncloned}">
+                  <TextBlock FontSize="11" VerticalAlignment="Center" Text="未克隆"/>
+                </Border>
               </StackPanel>
+
+              <Button Grid.Column="3"
+                      Height="22" Padding="8,0" Margin="6,0,0,0"
+                      HorizontalAlignment="Right"
+                      Content="克隆"
+                      Click="OnCloneRemoteEntryClicked"
+                      IsVisible="{Binding IsUncloned}"/>
 
               <ContentControl Grid.Column="3"
                               Margin="6,0,0,0"
