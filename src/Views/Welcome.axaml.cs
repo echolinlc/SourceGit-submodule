@@ -153,7 +153,16 @@ namespace SourceGit.Views
             if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
                 return;
 
-            ctx.Popup = new ViewModels.BatchSourcePicker(SelectedRepositoryPaths(null));
+            var paths = SelectedRepositoryPaths(null);
+            if (paths.Count == 0)
+            {
+                Models.Notification.Send(null, "请先在仓库树中选中至少一个仓库（按住 Ctrl 可多选）。", true);
+                return;
+            }
+
+            var wizard = new ViewModels.BatchOperation(paths);
+            ctx.Popup = wizard;
+            _ = wizard.LoadAsync();
         }
 
         private void OnTreeSelectionChanged(object sender, SelectionChangedEventArgs e)
