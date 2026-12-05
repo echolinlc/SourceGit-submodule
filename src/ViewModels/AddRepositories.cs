@@ -121,6 +121,7 @@ namespace SourceGit.ViewModels
 
         public AddRepositories()
         {
+            PreferredWidth = 640;
             _isLocalMode = true;
             _cloneDir = RepositorySourceOps.DefaultCloneDir(string.Empty);
         }

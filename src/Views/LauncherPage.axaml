@@ -79,7 +79,8 @@
               PointerPressed="OnMaskClicked"
               IsVisible="{Binding Popup, Converter={x:Static ObjectConverters.IsNotNull}}"/>
 
-      <Grid RowDefinitions="Auto,Auto,*" Width="560" HorizontalAlignment="Center">
+      <Grid RowDefinitions="Auto,Auto,*" HorizontalAlignment="Center"
+            Width="{Binding Popup.PreferredWidth}">
         <!-- Popup -->
         <Grid Grid.Row="0" Margin="6,0,6,6">
           <Border Background="Transparent"

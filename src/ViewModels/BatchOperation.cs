@@ -281,7 +281,7 @@ namespace SourceGit.ViewModels
         /// rewrites the recorded submodule links and leaves the parent on its own branch, so the
         /// parent selector is shown disabled with the reason, not removed.
         /// </summary>
-        public bool ParentNeedsRevision => _targetSpecified;
+        public bool ParentNeedsRevision => true;
 
         public string ParentHint => true
             ? "不填 = 停在它自己的最后 tag 版本（没有 tag 则保持不动）。"
@@ -386,6 +386,7 @@ namespace SourceGit.ViewModels
         /// <summary>Reads every selected repository and aggregates the submodule names.</summary>
         public async Task LoadAsync()
         {
+            PreferredWidth = 860;
             if (_loaded || Repositories.Count == 0)
                 return;
 
@@ -928,7 +929,7 @@ namespace SourceGit.ViewModels
         private bool _perItemMode;
         private ObservableCollection<string> _parentChoices;
         private string _itemFilter = string.Empty;
-        private bool _lock = true;
+        private bool _lock;
         private bool _recursive;
         private bool _checkout = true;
         private bool _tagAfterLock;
