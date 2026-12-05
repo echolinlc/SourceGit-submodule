@@ -210,17 +210,60 @@ namespace SourceGit.ViewModels
         public string Item { get; init; } = string.Empty;
         public string Level { get; init; } = string.Empty;
         public string Current { get; init; } = string.Empty;
+
+        /// <summary>The version name the current value maps to, when a tag or branch points at it.</summary>
+        public string CurrentVersion { get; init; } = string.Empty;
+
+        /// <summary>True when this row will actually change something.</summary>
+        public bool IsChanged { get; init; }
         public string Target { get; init; } = string.Empty;
         public string Action { get; init; } = string.Empty;
         public string Status { get; init; } = string.Empty;
         public string Reason { get; init; } = string.Empty;
         public bool IsProblem { get; init; }
 
-        public string Display =>
-            $"{Repo} · {Item}" +
-            (string.IsNullOrEmpty(Level) || Level == "—" ? "" : $" (L{Level})") +
-            $"   目标：{(string.IsNullOrEmpty(Target) ? "-" : Target)}   {StatusText}" +
-            (string.IsNullOrEmpty(Reason) ? "" : $"  {Reason}");
+        /// <summary>
+        /// Reads as a decision, not as a diff of hashes:
+        ///   变更：v1.0.0（父锁定值） → 最新提交（非锁定值，随远端变化）
+        ///   不变更：v1.0.0（沿用父锁定值）
+        /// </summary>
+        public string Display
+        {
+            get
+            {
+                var current = string.IsNullOrEmpty(CurrentVersion) ? "未命名提交" : CurrentVersion;
+                var target = string.IsNullOrEmpty(Target) ? "-" : Target;
+
+                var head = IsChanged
+                    ? $"变更：{current}（父锁定值） → {target}{TargetMark}"
+                    : $"不变更：{current}{KeepMark}";
+
+                var where = $"{Repo} · {Item}" +
+                            (string.IsNullOrEmpty(Level) || Level == "—" ? "" : $" (L{Level})");
+
+                var notes = new List<string>();
+                if (string.IsNullOrEmpty(CurrentVersion) && !string.IsNullOrEmpty(Current))
+                    notes.Add("当前值无对应标签/分支");
+                if (!string.IsNullOrEmpty(Reason) && Status != "Ready")
+                    notes.Add(Reason);
+
+                return notes.Count == 0
+                    ? $"{head}    {where}"
+                    : $"{head}    {where}    ({string.Join("；", notes)})";
+            }
+        }
+
+        /// <summary>Whether the target is a pinned version or a moving one.</summary>
+        private string TargetMark => Target switch
+        {
+            "" or null => "（未指定）",
+            "最新提交" => "（非锁定值，随远端变化）",
+            "保持锁定版本" => "（沿用父锁定值）",
+            "最后 tag 版本" => "（父仓库最后 tag）",
+            _ => "（锁定值）",
+        };
+
+        private string KeepMark => Target == "保持锁定版本" ? "（沿用父锁定值）" : "（无变化）";
 
         public string StatusText => Status switch
         {
@@ -561,7 +604,9 @@ namespace SourceGit.ViewModels
                 ProgressDescription = "读取各目标的版本列表 …";
                 foreach (var snapshot in _snapshots)
                 {
-                    var parentRefs = BuildChoices(await SafeRefsAsync(probe, snapshot.UpstreamUrl));
+                    var parentRaw = await SafeRefsAsync(probe, snapshot.UpstreamUrl);
+                    _refsByItem[BatchRequest.IdentityKey(snapshot.Path, string.Empty)] = parentRaw;
+                    var parentRefs = BuildChoices(parentRaw);
                     ParentChoices ??= parentRefs;
 
                     foreach (var row in ParentRows)
@@ -572,7 +617,9 @@ namespace SourceGit.ViewModels
 
                     foreach (var sub in snapshot.Submodules)
                     {
-                        var choices = BuildChoices(await SafeRefsAsync(probe, sub.Url));
+                        var subRefs = await SafeRefsAsync(probe, sub.Url);
+                        _refsByItem[BatchRequest.IdentityKey(snapshot.Path, sub.Path)] = subRefs;
+                        var choices = BuildChoices(subRefs);
 
                         foreach (var item in Items)
                         {
@@ -625,6 +672,8 @@ namespace SourceGit.ViewModels
                         Item = item.IsParent ? "（父自身）" : item.SubmodulePath,
                         Level = item.IsParent ? "—" : item.Depth.ToString(),
                         Current = item.CurrentSha,
+                        CurrentVersion = VersionNameFor(BatchRequest.IdentityKey(item.RepoPath, item.SubmodulePath), item.CurrentSha),
+                        IsChanged = item.Status == BatchItemStatus.Ready,
                         Target = VersionText(item),
                         Action = item.Action.ToString(),
                         Status = item.Status.ToString(),
@@ -1147,6 +1196,38 @@ namespace SourceGit.ViewModels
             _cache ??= new BatchObjectCache(runner, Path.Combine(Path.GetTempPath(), "SourceGitBatchCache"));
             _probe ??= new LsRemoteProbe(runner);
             return (new BatchSnapshotBuilder(runner, _cache), _probe);
+        }
+
+        /// <summary>Refs of each submodule's own remote, kept for name lookups in the preview.</summary>
+        private readonly Dictionary<string, IReadOnlyList<Batch.RemoteRef>> _refsByItem = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The tag or branch name a recorded value corresponds to, or "" when nothing points at
+        /// it. Tags win over branches: a tag is the more meaningful version name.
+        /// </summary>
+        private string VersionNameFor(string key, string sha)
+        {
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(sha))
+                return string.Empty;
+
+            if (!_refsByItem.TryGetValue(key, out var refs) || refs == null)
+                return string.Empty;
+
+            string branch = null;
+            foreach (var r in refs)
+            {
+                if (!string.Equals(r.Sha, sha, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (r.Name.EndsWith("^{}", StringComparison.Ordinal))
+                    continue;
+
+                if (r.IsTag)
+                    return r.ShortName;
+
+                branch ??= r.ShortName;
+            }
+
+            return branch ?? string.Empty;
         }
 
         private readonly List<RepositorySnapshot> _snapshots = [];
