@@ -33,7 +33,18 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+          <TextBlock Margin="0,8,0,0" FontSize="12" Text="操作方式"/>
+          <StackPanel Orientation="Horizontal" Spacing="20">
+            <RadioButton GroupName="batchdirect" Content="克隆到工作区（本地提交，可回滚）"
+                         IsChecked="{Binding DirectRemote, Converter={x:Static BoolConverters.Not}}"/>
+            <RadioButton GroupName="batchdirect" Content="直连远程（不克隆）"
+                         IsChecked="{Binding DirectRemote, Mode=TwoWay}"/>
+          </StackPanel>
+          <TextBlock Margin="0,2,0,0" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource Brush.FG2}"
+                     Text="{Binding DirectHint, Mode=OneWay}"/>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
             <CheckBox Content="检出工作区" IsChecked="{Binding Checkout, Mode=TwoWay}"/>
             <TextBlock VerticalAlignment="Center" FontSize="11"
                        Foreground="{DynamicResource Brush.FG2}"
@@ -95,6 +106,7 @@
                   <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
                             IsEnabled="{Binding IsSelected, Mode=OneWay}"
                             IsEditable="True"
+                            PlaceholderText="{Binding Placeholder, Mode=OneWay}"
                             ItemsSource="{Binding Choices}"
                             Text="{Binding Revision, Mode=TwoWay}"/>
                   <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11"
@@ -129,6 +141,7 @@
                               IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
                     <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
                               IsEditable="True"
+                              PlaceholderText="{Binding Placeholder, Mode=OneWay}"
                               ItemsSource="{Binding Choices}"
                               Text="{Binding Revision, Mode=TwoWay}"/>
                   </Grid>
@@ -153,6 +166,7 @@
             <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
                       IsEnabled="{Binding ParentNeedsRevision, Mode=OneWay}"
                       IsEditable="True"
+                      PlaceholderText="{Binding ParentPlaceholder}"
                       ItemsSource="{Binding ParentChoices}"
                       Text="{Binding ParentRevision, Mode=TwoWay}"/>
           </Grid>
@@ -166,6 +180,7 @@
                   <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding RepoName, Mode=OneWay}"/>
                   <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
                             IsEditable="True"
+                            PlaceholderText="{Binding Placeholder, Mode=OneWay}"
                             ItemsSource="{Binding Choices}"
                             Text="{Binding Revision, Mode=TwoWay}"/>
                 </Grid>
@@ -236,8 +251,29 @@
                    Text="提交保存在本地，未推送。请在各仓库中确认后再推送。"/>
       </StackPanel>
 
-      <!-- Pending push -->
-      <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasPendingPush}" Margin="0,10,0,0">
+<!-- Direct (no-clone) dry run: nothing is pushed until this is confirmed -->
+      <Border CornerRadius="6" Padding="10,8" Margin="0,10,0,0"
+              Background="{DynamicResource Brush.Contents}"
+              BorderThickness="1" BorderBrush="Orange"
+              IsVisible="{Binding HasDirectPending}">
+        <StackPanel Orientation="Vertical" Spacing="4">
+          <TextBlock Classes="bold" Text="直连预演（确认后才会推送）"/>
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="{Binding DirectPendingSummary, Mode=OneWay}"/>
+          <ItemsControl ItemsSource="{Binding DirectPendingRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Margin="0,6,0,0" HorizontalAlignment="Left" Height="30" Padding="16,0"
+                  Content="确认推送到远端（无法回滚）"
+                  Click="OnConfirmDirectPush"/>
+        </StackPanel>
+      </Border>
+
+      <!-- Pending push -->      <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasPendingPush}" Margin="0,10,0,0">
         <TextBlock Classes="bold" Text="待推送提交（需人工确认）"/>
         <TextBlock FontSize="11" TextWrapping="Wrap"
                    Text="已自动提交，但不会自动推送。勾选后点击「推送选中」；嵌套时内层会先于外层推送。"/>

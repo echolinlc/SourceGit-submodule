@@ -22,6 +22,9 @@ namespace SourceGit.ViewModels
         /// <summary>Which repositories / depths it was found in, for display.</summary>
         public string Where { get; init; } = string.Empty;
 
+        /// <summary>Shown inside the version box while nothing is chosen.</summary>
+        public string Placeholder { get; set; } = string.Empty;
+
         public bool IsSelected
         {
             get => _isSelected;
@@ -69,6 +72,9 @@ namespace SourceGit.ViewModels
 
         public string Display => $"{RepoName} / {SubmodulePath}";
 
+        /// <summary>Shown inside the version box while nothing is chosen.</summary>
+        public string Placeholder { get; set; } = string.Empty;
+
         public bool IsSelected
         {
             get => _isSelected;
@@ -109,6 +115,9 @@ namespace SourceGit.ViewModels
         public string RepoName { get; init; } = string.Empty;
 
         public string RepoPath { get; init; } = string.Empty;
+
+        /// <summary>Shown inside the version box while nothing is chosen.</summary>
+        public string Placeholder { get; set; } = string.Empty;
 
         public System.Collections.ObjectModel.ObservableCollection<string> Choices
         {
@@ -259,6 +268,42 @@ namespace SourceGit.ViewModels
         }
 
         public bool IsPerItemVisible => _perItemMode;
+
+        /// <summary>
+        /// Operate straight on the remotes instead of a local clone. The run builds the commits
+        /// on the remote and pushes them, so a dry run and an explicit confirmation come first.
+        /// </summary>
+        public bool DirectRemote
+        {
+            get => _directRemote;
+            set
+            {
+                if (SetProperty(ref _directRemote, value))
+                    OnPropertyChanged(nameof(DirectHint));
+            }
+        }
+
+        public string DirectHint => _directRemote
+            ? "直连：在远端直接生成提交并推送。先出预演，确认后才推送；已推送的无法回滚。"
+            : "克隆到工作区：在本地提交，人工确认后再推送，可回滚。";
+
+        /// <summary>A direct dry run finished and its commits are waiting for confirmation.</summary>
+        public bool HasDirectPending
+        {
+            get => _hasDirectPending;
+            private set
+            {
+                if (SetProperty(ref _hasDirectPending, value))
+                    OnPropertyChanged(nameof(DirectPendingSummary));
+            }
+        }
+
+        public string DirectPendingSummary => _hasDirectPending
+            ? "预演完成：确认后才会真正推送到远端，已推送的无法回滚。"
+            : string.Empty;
+
+        /// <summary>The commits a direct run would push, one per line.</summary>
+        public ObservableCollection<string> DirectPendingRows { get; } = [];
 
         public bool TargetSpecified
         {
@@ -436,6 +481,7 @@ namespace SourceGit.ViewModels
                                 (kv.Value.Where.Count > 4 ? $" +{kv.Value.Where.Count - 4}" : string.Empty),
                         IsSelected = _preselectNames.Count == 0 || _preselectNames.Any(n =>
                             string.Equals(n, kv.Key, StringComparison.OrdinalIgnoreCase)),
+                        Placeholder = SubmodulePlaceholder,
                     });
                 }
 
@@ -449,6 +495,7 @@ namespace SourceGit.ViewModels
                             RepoPath = snapshot.Path,
                             SubmoduleName = sub.Name,
                             SubmodulePath = sub.Path,
+                            Placeholder = SubmodulePlaceholder,
                         });
                     }
                 }
@@ -459,6 +506,7 @@ namespace SourceGit.ViewModels
                     {
                         RepoName = snapshot.Name,
                         RepoPath = snapshot.Path,
+                        Placeholder = ParentPlaceholder,
                     });
                 }
 
@@ -469,7 +517,7 @@ namespace SourceGit.ViewModels
                 ProgressDescription = "读取各目标的版本列表 …";
                 foreach (var snapshot in _snapshots)
                 {
-                    var parentRefs = BuildChoices(await SafeRefsAsync(probe, snapshot.UpstreamUrl), ParentKeepLabel);
+                    var parentRefs = BuildChoices(await SafeRefsAsync(probe, snapshot.UpstreamUrl));
                     ParentChoices ??= parentRefs;
 
                     foreach (var row in ParentRows)
@@ -480,7 +528,7 @@ namespace SourceGit.ViewModels
 
                     foreach (var sub in snapshot.Submodules)
                     {
-                        var choices = BuildChoices(await SafeRefsAsync(probe, sub.Url), KeepLabel);
+                        var choices = BuildChoices(await SafeRefsAsync(probe, sub.Url));
 
                         foreach (var item in Items)
                         {
@@ -576,6 +624,12 @@ namespace SourceGit.ViewModels
         /// <summary>Executes the analysed plan, isolating failures per repository.</summary>
         public async Task ExecuteAsync()
         {
+            if (_directRemote)
+            {
+                await ExecuteDirectAsync(false);
+                return;
+            }
+
             if (_plan == null || !_plan.CanExecute)
             {
                 await AnalyzeAsync();
@@ -761,11 +815,14 @@ namespace SourceGit.ViewModels
         /// <summary>The first entry of every version selector: it means "the remote's branch".</summary>
         public const string LatestLabel = "最新（拉取最新提交）";
 
-        /// <summary>First entry for a submodule: keep whatever the parent's version locks.</summary>
-        public const string KeepLabel = "（不填 = 父仓库所选版本锁定值）";
+        /// <summary>
+        /// Shown INSIDE the version box while nothing is chosen — not an entry in the list.
+        /// Leaving a submodule blank keeps the value locked by the parent's chosen version.
+        /// </summary>
+        public string SubmodulePlaceholder => "不填 = 父仓库所选版本锁定值";
 
-        /// <summary>First entry for the parent itself: stop at its last tag.</summary>
-        public const string ParentKeepLabel = "（不填 = 最后 tag 版本）";
+        /// <summary>Shown inside the parent's box while nothing is chosen: it stops at its last tag.</summary>
+        public string ParentPlaceholder => "不填 = 最后 tag 版本";
 
         private const string BranchPrefix = "分支：";
         private const string TagPrefix = "标签：";
@@ -777,7 +834,7 @@ namespace SourceGit.ViewModels
                 return string.Empty;
 
             var value = text.Trim();
-            if (value == KeepLabel || value == ParentKeepLabel)
+            if (value.StartsWith("不填", StringComparison.Ordinal))
                 return string.Empty;      // 不填：不作为版本下发，交给默认规则
             if (value == LatestLabel)
                 return BatchRequest.LatestSentinel;
@@ -791,9 +848,9 @@ namespace SourceGit.ViewModels
         }
 
         /// <summary>Builds a selector's entries from a remote's refs.</summary>
-        private static ObservableCollection<string> BuildChoices(IReadOnlyList<Batch.RemoteRef> refs, string keepLabel)
+        private static ObservableCollection<string> BuildChoices(IReadOnlyList<Batch.RemoteRef> refs)
         {
-            var list = new ObservableCollection<string> { keepLabel, LatestLabel };
+            var list = new ObservableCollection<string> { LatestLabel };
             if (refs == null)
                 return list;
 
@@ -909,6 +966,115 @@ namespace SourceGit.ViewModels
             return new ProcessBatchGitRunner(GitExecutable, Native.OS.CredentialHelper);
         }
 
+        /// <summary>Pushes the commits a direct dry run produced.</summary>
+        public async Task ConfirmDirectPushAsync()
+        {
+            await ExecuteDirectAsync(true);
+        }
+
+        /// <summary>
+        /// The direct (no-clone) path: snapshots are built from each remote's URL, the plan is
+        /// made against them, and the commits are built on the remote. A dry run reports what
+        /// would be pushed; only a confirmation actually pushes.
+        /// </summary>
+        private async Task ExecuteDirectAsync(bool push)
+        {
+            InProgress = true;
+            try
+            {
+                var runner = CreateRunner();
+                var (_, probe) = CreateTools();
+
+                var builder = new BatchDirectSnapshotBuilder(runner, _cache, probe);
+                var snapshots = new List<RepositorySnapshot>();
+
+                foreach (var local in Repositories)
+                {
+                    var known = _snapshots.Find(s =>
+                        string.Equals(s.Path, Batch.BatchRequest.Normalize(local), StringComparison.OrdinalIgnoreCase));
+
+                    var url = known?.UpstreamUrl ?? string.Empty;
+                    if (string.IsNullOrEmpty(url))
+                        continue;
+
+                    ProgressDescription = $"连接 {url} …";
+                    var snap = await builder.BuildAsync(url, known.UpstreamBranch, Recursive, CancellationToken.None);
+                    if (snap != null)
+                        snapshots.Add(snap);
+                }
+
+                if (snapshots.Count == 0)
+                {
+                    Results.Add("✗ 没有可用于直连的远端地址");
+                    return;
+                }
+
+                var request = BuildRequest();
+                request.Repositories = [.. snapshots.ConvertAll(s => s.Path)];
+
+                var plan = await BatchPlanner.PlanAsync(request, snapshots, probe, _cache, CancellationToken.None);
+                if (!plan.CanExecute)
+                {
+                    Results.Add($"✗ {plan.Summary()}");
+                    return;
+                }
+
+                ProgressDescription = push ? "直连推送中…" : "直连预演中…";
+                var outcome = await new BatchDirectExecutor(runner, _cache, probe).ExecuteAsync(
+                    request, plan, snapshots,
+                    new BatchDirectOptions { DryRun = !push }, CancellationToken.None);
+
+                Results.Clear();
+                Results.Add(push
+                    ? $"直连推送：{outcome.PushedCount} 个远端已更新"
+                    : $"直连预演：将推送 {outcome.Commits.Count(c => c.Ok)} 个远端");
+
+                foreach (var c in outcome.Commits)
+                {
+                    if (c.Ok)
+                        Results.Add($"· {c.Url}  {ShortSha(c.BaseSha)} → {ShortSha(c.NewSha)}  {string.Join(", ", c.Updated)}  {(push ? "已推送" : "待确认")}");
+                    else
+                        Results.Add($"✗ {c.Url}: {c.Error}");
+                }
+
+                DirectPendingRows.Clear();
+
+                if (!push)
+                {
+                    foreach (var c in outcome.Commits)
+                    {
+                        if (c.Ok)
+                            DirectPendingRows.Add($"{c.Url}  →  {c.NewSha}");
+                    }
+
+                    HasDirectPending = outcome.Commits.Exists(c => c.Ok);
+                    Results.Add(HasDirectPending
+                        ? "以上为预演结果，尚未推送任何远端。点「确认推送」才会真正推送。"
+                        : "预演没有产生需要推送的提交。");
+                }
+                else
+                {
+                    HasDirectPending = false;
+                    Results.Add(outcome.Ok
+                        ? "直连推送完成。"
+                        : $"直连推送有 {outcome.Failures.Count} 个失败。");
+                }
+
+                _executed = true;
+            }
+            catch (Exception e)
+            {
+                Results.Add($"✗ 直连执行失败：{e.Message}");
+            }
+            finally
+            {
+                InProgress = false;
+            }
+        }
+
+        private static string ShortSha(string sha) =>
+            string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
+
         private (BatchSnapshotBuilder Builder, IBatchProbe Probe) CreateTools()
         {
             var runner = CreateRunner();
@@ -927,6 +1093,8 @@ namespace SourceGit.ViewModels
         private bool _executed;
         private bool _targetSpecified;
         private bool _perItemMode;
+        private bool _directRemote;
+        private bool _hasDirectPending;
         private ObservableCollection<string> _parentChoices;
         private string _itemFilter = string.Empty;
         private bool _lock;

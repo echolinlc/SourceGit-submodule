@@ -25,5 +25,13 @@ namespace SourceGit.Views
 
             e.Handled = true;
         }
+        /// <summary>Pushes the commits the direct dry run produced, after an explicit confirmation.</summary>
+        private async void OnConfirmDirectPush(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (DataContext is ViewModels.BatchOperation vm)
+                await vm.ConfirmDirectPushAsync();
+        }
     }
 }
