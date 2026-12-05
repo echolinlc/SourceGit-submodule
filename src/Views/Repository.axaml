@@ -351,7 +351,7 @@
 
                   <ListBox Grid.Row="2"
                            x:Name="FolderTree"
-                           MaxHeight="200"
+                           Height="220"
                            Background="Transparent"
                            Focusable="True"
                            ItemsSource="{Binding FolderSource.Rows}"

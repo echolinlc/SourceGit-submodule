@@ -28,6 +28,23 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _isSelected, value);
         }
 
+        /// <summary>
+        /// Everything this target can be set to: 最新 first, then that remote's branches and
+        /// tags. The selector stays editable, so a raw SHA can still be pasted.
+        /// </summary>
+        public System.Collections.ObjectModel.ObservableCollection<string> Choices
+        {
+            get => _choices;
+            set
+            {
+                if (SetProperty(ref _choices, value))
+                    OnPropertyChanged(nameof(HasChoices));
+            }
+        }
+
+        public bool HasChoices => _choices != null;
+
+        private System.Collections.ObjectModel.ObservableCollection<string> _choices;
         /// <summary>Revision used when the target is "到指定版本"; empty means latest.</summary>
         public string Revision
         {
@@ -58,6 +75,23 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _isSelected, value);
         }
 
+        /// <summary>
+        /// Everything this target can be set to: 最新 first, then that remote's branches and
+        /// tags. The selector stays editable, so a raw SHA can still be pasted.
+        /// </summary>
+        public System.Collections.ObjectModel.ObservableCollection<string> Choices
+        {
+            get => _choices;
+            set
+            {
+                if (SetProperty(ref _choices, value))
+                    OnPropertyChanged(nameof(HasChoices));
+            }
+        }
+
+        public bool HasChoices => _choices != null;
+
+        private System.Collections.ObjectModel.ObservableCollection<string> _choices;
         /// <summary>Revision for this exact pair; empty falls back to the per-name value.</summary>
         public string Revision
         {
@@ -69,6 +103,35 @@ namespace SourceGit.ViewModels
         private string _revision = string.Empty;
     }
 
+    /// <summary>One outermost repository, for the per-repository parent version mode.</summary>
+    public class BatchParentOption : ObservableObject
+    {
+        public string RepoName { get; init; } = string.Empty;
+
+        public string RepoPath { get; init; } = string.Empty;
+
+        public System.Collections.ObjectModel.ObservableCollection<string> Choices
+        {
+            get => _choices;
+            set
+            {
+                if (SetProperty(ref _choices, value))
+                    OnPropertyChanged(nameof(HasChoices));
+            }
+        }
+
+        public bool HasChoices => _choices != null;
+
+        /// <summary>Chosen version; empty means latest.</summary>
+        public string Revision
+        {
+            get => _revision;
+            set => SetProperty(ref _revision, value);
+        }
+
+        private System.Collections.ObjectModel.ObservableCollection<string> _choices;
+        private string _revision = string.Empty;
+    }
     /// <summary>A lock commit waiting for a manually confirmed push.</summary>
     public class BatchPendingPush : ObservableObject
     {
@@ -184,7 +247,16 @@ namespace SourceGit.ViewModels
             }
         }
 
-        public bool IsByNameMode => !_perItemMode;
+        public bool IsByNameMode
+        {
+            get => !_perItemMode;
+            set
+            {
+                // Both radio buttons are clickable, so either one must be able to win.
+                if (value && _perItemMode)
+                    PerItemMode = false;
+            }
+        }
 
         public bool IsPerItemVisible => _perItemMode;
 
@@ -194,11 +266,56 @@ namespace SourceGit.ViewModels
             set
             {
                 if (SetProperty(ref _targetSpecified, value))
+                {
                     OnPropertyChanged(nameof(IsRevisionInputVisible));
+                    OnPropertyChanged(nameof(ParentNeedsRevision));
+                    OnPropertyChanged(nameof(ParentHint));
+                }
             }
         }
 
         public bool IsRevisionInputVisible => _targetSpecified;
+
+        /// <summary>
+        /// Whether the chosen operation actually uses the parent's revision. "更新到最新" only
+        /// rewrites the recorded submodule links and leaves the parent on its own branch, so the
+        /// parent selector is shown disabled with the reason, not removed.
+        /// </summary>
+        public bool ParentNeedsRevision => _targetSpecified;
+
+        public string ParentHint => true
+            ? "不填 = 停在它自己的最后 tag 版本（没有 tag 则保持不动）。"
+            : "不填 = 停在它自己的最后 tag 版本（没有 tag 则保持不动）。";
+
+        /// <summary>Every outermost repository, for the per-repository parent version mode.</summary>
+        public ObservableCollection<BatchParentOption> ParentRows { get; } = [];
+
+        /// <summary>Version choices shared by all parents when the value is set once.</summary>
+        public ObservableCollection<string> ParentChoices
+        {
+            get => _parentChoices;
+            set
+            {
+                if (SetProperty(ref _parentChoices, value))
+                    OnPropertyChanged(nameof(HasParentChoices));
+            }
+        }
+
+        public bool HasParentChoices => _parentChoices != null;
+
+        /// <summary>Filter for the per-repository list, because it can get long.</summary>
+        public string ItemFilter
+        {
+            get => _itemFilter;
+            set
+            {
+                if (SetProperty(ref _itemFilter, value))
+                    ApplyItemFilter();
+            }
+        }
+
+        /// <summary>The per-repository rows the filter currently admits.</summary>
+        public ObservableCollection<BatchItemOption> VisibleItems { get; } = [];
 
         public bool Lock
         {
@@ -275,7 +392,7 @@ namespace SourceGit.ViewModels
             InProgress = true;
             try
             {
-                var (builder, _) = CreateTools();
+                var (builder, probe) = CreateTools();
                 var byName = new Dictionary<string, (int Repos, HashSet<string> Where)>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var path in Repositories)
@@ -332,6 +449,51 @@ namespace SourceGit.ViewModels
                             SubmoduleName = sub.Name,
                             SubmodulePath = sub.Path,
                         });
+                    }
+                }
+
+                foreach (var snapshot in _snapshots)
+                {
+                    ParentRows.Add(new BatchParentOption
+                    {
+                        RepoName = snapshot.Name,
+                        RepoPath = snapshot.Path,
+                    });
+                }
+
+                ApplyItemFilter();
+
+                // Fill every version selector from that target's OWN remote, so the values are
+                // picked from real branches and tags instead of being typed by hand.
+                ProgressDescription = "读取各目标的版本列表 …";
+                foreach (var snapshot in _snapshots)
+                {
+                    var parentRefs = BuildChoices(await SafeRefsAsync(probe, snapshot.UpstreamUrl), ParentKeepLabel);
+                    ParentChoices ??= parentRefs;
+
+                    foreach (var row in ParentRows)
+                    {
+                        if (string.Equals(row.RepoPath, snapshot.Path, StringComparison.OrdinalIgnoreCase))
+                            row.Choices = parentRefs;
+                    }
+
+                    foreach (var sub in snapshot.Submodules)
+                    {
+                        var choices = BuildChoices(await SafeRefsAsync(probe, sub.Url), KeepLabel);
+
+                        foreach (var item in Items)
+                        {
+                            if (string.Equals(item.RepoPath, snapshot.Path, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(item.SubmodulePath, sub.Path, StringComparison.OrdinalIgnoreCase))
+                                item.Choices = choices;
+                        }
+
+                        foreach (var name in Names)
+                        {
+                            if (string.Equals(name.Name, sub.Name, StringComparison.OrdinalIgnoreCase) &&
+                                (name.Choices == null || name.Choices.Count <= 1))
+                                name.Choices = choices;
+                        }
                     }
                 }
 
@@ -581,6 +743,97 @@ namespace SourceGit.ViewModels
         private static string Short(string sha) =>
             string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
 
+        /// <summary>Rebuilds the filtered per-repository rows.</summary>
+        private void ApplyItemFilter()
+        {
+            VisibleItems.Clear();
+            foreach (var item in Items)
+            {
+                if (string.IsNullOrWhiteSpace(_itemFilter) ||
+                    item.Display.Contains(_itemFilter, StringComparison.OrdinalIgnoreCase))
+                {
+                    VisibleItems.Add(item);
+                }
+            }
+        }
+
+        /// <summary>The first entry of every version selector: it means "the remote's branch".</summary>
+        public const string LatestLabel = "最新（拉取最新提交）";
+
+        /// <summary>First entry for a submodule: keep whatever the parent's version locks.</summary>
+        public const string KeepLabel = "（不填 = 父仓库所选版本锁定值）";
+
+        /// <summary>First entry for the parent itself: stop at its last tag.</summary>
+        public const string ParentKeepLabel = "（不填 = 最后 tag 版本）";
+
+        private const string BranchPrefix = "分支：";
+        private const string TagPrefix = "标签：";
+
+        /// <summary>Turns a selector entry back into something the planner understands.</summary>
+        private static string MapChoice(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            var value = text.Trim();
+            if (value == KeepLabel || value == ParentKeepLabel)
+                return string.Empty;      // 不填：不作为版本下发，交给默认规则
+            if (value == LatestLabel)
+                return BatchRequest.LatestSentinel;
+            if (value.StartsWith(BranchPrefix, StringComparison.Ordinal))
+                return value.Substring(BranchPrefix.Length).Trim();
+            if (value.StartsWith(TagPrefix, StringComparison.Ordinal))
+                return value.Substring(TagPrefix.Length).Trim();
+
+            // A hand-typed ref or SHA is passed through untouched.
+            return value;
+        }
+
+        /// <summary>Builds a selector's entries from a remote's refs.</summary>
+        private static ObservableCollection<string> BuildChoices(IReadOnlyList<Batch.RemoteRef> refs, string keepLabel)
+        {
+            var list = new ObservableCollection<string> { keepLabel, LatestLabel };
+            if (refs == null)
+                return list;
+
+            var branches = new List<string>();
+            var tags = new List<string>();
+
+            foreach (var r in refs)
+            {
+                if (r.Name.EndsWith("^{}", StringComparison.Ordinal))
+                    continue;
+                if (r.IsHead)
+                    branches.Add(r.ShortName);
+                else if (r.IsTag)
+                    tags.Add(r.ShortName);
+            }
+
+            branches.Sort(StringComparer.OrdinalIgnoreCase);
+            tags.Sort((a, b) => string.Compare(b, a, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var b in branches)
+                list.Add(BranchPrefix + b);
+            foreach (var t in tags)
+                list.Add(TagPrefix + t);
+
+            return list;
+        }
+
+        private static async Task<IReadOnlyList<Batch.RemoteRef>> SafeRefsAsync(Batch.IBatchProbe probe, string url)
+        {
+            if (probe == null || string.IsNullOrWhiteSpace(url))
+                return [];
+
+            try
+            {
+                return await probe.ListRemoteRefsAsync(url, CancellationToken.None);
+            }
+            catch (Exception)
+            {
+                return [];
+            }
+        }
         private BatchRequest BuildRequest()
         {
             var request = new BatchRequest
@@ -590,7 +843,8 @@ namespace SourceGit.ViewModels
                 CheckoutMode = Checkout ? BatchCheckoutMode.Checkout : BatchCheckoutMode.NoCheckout,
                 NameMatch = BatchNameMatch.IgnoreCase,
                 VersionMode = BatchVersionMode.ByName,
-                ParentRevision = ParentRevision ?? string.Empty,
+                ParentRevision = MapChoice(ParentRevision),
+                PerTargetVersions = true,
                 TagAfterLock = TagAfterLock,
             };
 
@@ -601,8 +855,10 @@ namespace SourceGit.ViewModels
                 if (!request.SubmoduleNames.Contains(name.Name, StringComparer.OrdinalIgnoreCase))
                     request.SubmoduleNames.Add(name.Name);
 
-                if (IsByNameMode && !string.IsNullOrWhiteSpace(name.Revision))
-                    request.VersionByName[name.Name] = name.Revision.Trim();
+                // 不填不下发：内核会把该目标当作"沿用以父仓库所选版本锁定的值"。
+                var mapped = MapChoice(name.Revision);
+                if (IsByNameMode && mapped.Length > 0)
+                    request.VersionByName[name.Name] = mapped;
             }
 
             // Per-pair revisions override the per-name ones (逐项指定).
@@ -613,8 +869,14 @@ namespace SourceGit.ViewModels
                     if (!request.SubmoduleNames.Contains(item.SubmoduleName, StringComparer.OrdinalIgnoreCase))
                         request.SubmoduleNames.Add(item.SubmoduleName);
 
-                    if (!string.IsNullOrWhiteSpace(item.Revision))
-                        request.VersionByPath[BatchRequest.IdentityKey(item.RepoPath, item.SubmodulePath)] = item.Revision.Trim();
+                    var parentMapped = MapChoice(ParentRows.FirstOrDefault(r =>
+                        string.Equals(r.RepoPath, item.RepoPath, StringComparison.OrdinalIgnoreCase))?.Revision);
+                    if (!string.IsNullOrEmpty(parentMapped))
+                        request.ParentRevisionByRepo[BatchRequest.Normalize(item.RepoPath)] = parentMapped;
+
+                    var mappedItem = MapChoice(item.Revision);
+                    if (mappedItem.Length > 0)
+                        request.VersionByPath[BatchRequest.IdentityKey(item.RepoPath, item.SubmodulePath)] = mappedItem;
                 }
             }
 
@@ -664,6 +926,8 @@ namespace SourceGit.ViewModels
         private bool _executed;
         private bool _targetSpecified;
         private bool _perItemMode;
+        private ObservableCollection<string> _parentChoices;
+        private string _itemFilter = string.Empty;
         private bool _lock = true;
         private bool _recursive;
         private bool _checkout = true;

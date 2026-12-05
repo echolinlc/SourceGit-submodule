@@ -16,7 +16,7 @@
       </StackPanel>
 
       <!-- Repositories -->
-      <TextBlock Classes="bold" Text="作用的仓库"/>
+      <TextBlock Classes="bold" Text="① 作用仓库（本次对哪些父仓库操作）"/>
       <ItemsControl ItemsSource="{Binding RepositoryRows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:BatchRepoRow">
@@ -25,75 +25,132 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- Submodule names (cross-repository, matched by .gitmodules name) -->
-      <TextBlock Classes="bold" Margin="0,6,0,0" Text="子模块名称（按 .gitmodules name 跨仓库匹配）"/>
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+        <CheckBox Content="检出工作区" IsChecked="{Binding Checkout, Mode=TwoWay}"/>
+        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                   Text="不勾选 = 只改记录，不拉工作区（快）"/>
+      </StackPanel>
+
+      <!-- (2) submodule settings -->
+      <TextBlock Classes="bold" Margin="0,8,0,0" Text="② 子模块设置"/>
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <CheckBox Content="递归更新" IsChecked="{Binding Recursive, Mode=TwoWay}"/>
+        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                   Text="默认只处理第一层；勾选后把更深的层也一并更新"/>
+      </StackPanel>
+      <TextBlock Margin="0,4,0,0" FontSize="12" Text="选择子模块（按 .gitmodules name 跨仓库匹配）"/>
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="① 子模块名称（按 .gitmodules name 跨仓库匹配）"/>
       <ItemsControl ItemsSource="{Binding Names}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:BatchNameOption">
-            <Grid ColumnDefinitions="180,*,130" Margin="0,1">
-              <CheckBox Grid.Column="0"
-                        Content="{Binding Name, Mode=OneWay}"
-                        IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
-              <TextBlock Grid.Column="1"
-                         VerticalAlignment="Center"
-                         FontSize="11"
-                         TextTrimming="CharacterEllipsis"
-                         Text="{Binding Where, Mode=OneWay}"/>
-              <TextBox Grid.Column="2" Height="26" Padding="6,0"
-                       VerticalContentAlignment="Center"
-                       Watermark="版本(指定版本时必填)"
-                       Text="{Binding Revision, Mode=TwoWay}"/>
-            </Grid>
+            <CheckBox Margin="0,1" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                <TextBlock Margin="8,0,0,0" FontSize="11" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Brush.FG2}"
+                           Text="{Binding Where, Mode=OneWay}"/>
+              </StackPanel>
+            </CheckBox>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- Version assignment mode -->
-      <TextBlock Classes="bold" Margin="0,6,0,0" Text="版本指定方式"/>
+      <!-- (2) the target version, picked rather than typed -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="② 设置版本"/>
       <StackPanel Orientation="Horizontal" Spacing="16">
-        <RadioButton GroupName="batchvmode" Content="按名称统一（推荐）"
-                     IsChecked="{Binding IsByNameMode, Mode=OneWay}"
-                     IsHitTestVisible="False"/>
-        <RadioButton GroupName="batchvmode" Content="逐项指定"
+        <RadioButton GroupName="batchvmode" Content="按子模块名称统一（一个名称设一次，套用到所有仓库）"
+                     IsChecked="{Binding IsByNameMode, Mode=TwoWay}"/>
+        <RadioButton GroupName="batchvmode" Content="逐仓库指定（每个仓库单独设）"
                      IsChecked="{Binding PerItemMode, Mode=TwoWay}"/>
-        <TextBlock VerticalAlignment="Center" FontSize="11"
-                   Text="统一：一个名称填一次，套用到所有仓库"/>
       </StackPanel>
 
-      <!-- Per-item revisions -->
-      <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsPerItemVisible}">
+      <Grid ColumnDefinitions="150,250,*" Margin="0,6,0,0" IsVisible="{Binding IsByNameMode}">
+        <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="名称"/>
+        <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
+        <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="出现于"/>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Names}" IsVisible="{Binding IsByNameMode}">
         <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:BatchItemOption">
-            <Grid ColumnDefinitions="190,*,130" Margin="0,1">
-              <CheckBox Grid.Column="0"
-                        Content="{Binding Display, Mode=OneWay}"
-                        IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
-              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11"
-                         Text="{Binding SubmoduleName, Mode=OneWay}"/>
-              <TextBox Grid.Column="2" Height="26" Padding="6,0"
-                       VerticalContentAlignment="Center"
-                       Watermark="版本(指定版本时必填)"
-                       Text="{Binding Revision, Mode=TwoWay}"/>
+          <DataTemplate x:DataType="vm:BatchNameOption">
+            <Grid ColumnDefinitions="150,250,*" Margin="0,1">
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}"/>
+              <ComboBox Grid.Column="1" Height="26" HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding IsSelected, Mode=OneWay}"
+                        IsEditable="True"
+                        ItemsSource="{Binding Choices}"
+                        Text="{Binding Revision, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11"
+                         TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.FG2}"
+                         Text="{Binding Where, Mode=OneWay}"/>
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- Operation: the 8-operation matrix -->
-      <TextBlock Classes="bold" Margin="0,6,0,0" Text="操作"/>
-      <CheckBox Content="到指定版本（不勾选 = 更新到最新）" IsChecked="{Binding TargetSpecified, Mode=TwoWay}"/>
-      <TextBox Height="28" Padding="6,0"
-               VerticalContentAlignment="Center"
-               Watermark="父仓库版本（空=最新），例如 main 或 v1.2.0"
-               Text="{Binding ParentRevision, Mode=TwoWay}"/>
-      <StackPanel Orientation="Horizontal" Spacing="16">
-        <CheckBox Content="及锁定" IsChecked="{Binding Lock, Mode=TwoWay}"/>
-        <CheckBox Content="递归" IsChecked="{Binding Recursive, Mode=TwoWay}"/>
-        <CheckBox Content="检出工作区" IsChecked="{Binding Checkout, Mode=TwoWay}"/>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0" IsVisible="{Binding IsPerItemVisible}">
+        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="过滤"/>
+        <TextBox Width="220" Height="24" Padding="6,0" VerticalContentAlignment="Center"
+                 Watermark="仓库或子模块名…" Text="{Binding ItemFilter, Mode=TwoWay}"/>
+        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                   Text="列表较长时可筛选"/>
       </StackPanel>
+      <Grid ColumnDefinitions="200,150,250" Margin="0,6,0,0" IsVisible="{Binding IsPerItemVisible}">
+        <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="仓库"/>
+        <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="子模块"/>
+        <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
+      </Grid>
+      <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsPerItemVisible}">
+        <ItemsControl ItemsSource="{Binding VisibleItems}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BatchItemOption">
+              <Grid ColumnDefinitions="200,150,250" Margin="0,1">
+                <CheckBox Grid.Column="0" Content="{Binding RepoName, Mode=OneWay}"
+                          IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis"
+                           Text="{Binding SubmodulePath, Mode=OneWay}"/>
+                <ComboBox Grid.Column="2" Height="26" HorizontalAlignment="Stretch"
+                          IsEditable="True"
+                          ItemsSource="{Binding Choices}"
+                          Text="{Binding Revision, Mode=TwoWay}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>      <!-- (3) the outer repository itself: always shown, disabled with the reason when unused -->
+      <TextBlock Classes="bold" Margin="0,8,0,0" Text="③ 父仓库（外层本身）"/>
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="{Binding ParentHint, Mode=OneWay}"/>
+      <Grid ColumnDefinitions="*,250" Margin="0,4,0,0" IsVisible="{Binding IsByNameMode}">
+        <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="目标版本"/>
+        <ComboBox Grid.Column="1" Height="26" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding ParentNeedsRevision, Mode=OneWay}"
+                  IsEditable="True"
+                  ItemsSource="{Binding ParentChoices}"
+                  Text="{Binding ParentRevision, Mode=TwoWay}"/>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding ParentRows}" Margin="0,2,0,0"
+                    IsVisible="{Binding IsPerItemVisible}"
+                    IsEnabled="{Binding ParentNeedsRevision, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatchParentOption">
+            <Grid ColumnDefinitions="*,250" Margin="0,1">
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding RepoName, Mode=OneWay}"/>
+              <ComboBox Grid.Column="1" Height="26" HorizontalAlignment="Stretch"
+                        IsEditable="True"
+                        ItemsSource="{Binding Choices}"
+                        Text="{Binding Revision, Mode=TwoWay}"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
 
+      <CheckBox Margin="0,4,0,0"
+                Content="锁定子模块（在父仓库产生一个提交，把子模块写成上面选的版本）"
+                IsChecked="{Binding Lock, Mode=TwoWay}"/>
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="不锁 = 父仓库不产生提交，只更新子模块工作区（远程不会被钉住）。"/>
       <!-- Tag -->
-      <TextBlock Classes="bold" Margin="0,6,0,0" Text="打 tag（仅最外层父仓库）"/>
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="④ 发布父仓库（仅最外层父仓库）"/>
       <StackPanel Orientation="Horizontal" Spacing="12">
         <CheckBox Content="锁定后打 tag" IsChecked="{Binding TagAfterLock, Mode=TwoWay}"/>
         <ComboBox Width="120" Height="28" SelectedIndex="{Binding BumpIndex, Mode=TwoWay}">

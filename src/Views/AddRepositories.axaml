@@ -25,12 +25,11 @@
                    IsChecked="{Binding IsRemoteMode, Mode=TwoWay}"/>
 
       <!-- Local -->
-      <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding IsLocalMode}" Margin="20,0,0,0">
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsLocalMode}" Margin="20,0,0,0">
         <TextBox Grid.Column="0" Height="28" Padding="6,0" VerticalContentAlignment="Center"
                  Watermark="例如 E:\work\repos"
                  Text="{Binding FolderPath, Mode=TwoWay}"/>
         <Button Grid.Column="1" Height="28" Margin="6,0,0,0" Content="浏览…" Click="OnPickFolder"/>
-        <Button Grid.Column="2" Height="28" Margin="6,0,0,0" Content="扫描" Click="OnScan"/>
       </Grid>
 
       <!-- Remote -->

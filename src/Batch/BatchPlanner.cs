@@ -239,7 +239,19 @@ namespace SourceGit.Batch
                 Depth = 0,
             };
 
-            if (target == BatchTarget.Latest)
+            var parentLatest = target == BatchTarget.Latest;
+            var parentRev = string.Empty;
+
+            if (request.PerTargetVersions)
+            {
+                parentRev = Lookup(request.ParentRevisionByRepo, item.RepoPath) ?? string.Empty;
+                if (parentRev.Length == 0)
+                    parentRev = request.ParentRevision ?? string.Empty;
+
+                parentLatest = parentRev == BatchRequest.LatestSentinel;
+            }
+
+            if (parentLatest)
             {
                 if (string.IsNullOrEmpty(repo.UpstreamUrl))
                 {
@@ -265,9 +277,27 @@ namespace SourceGit.Batch
             }
             else
             {
-                var rev = Lookup(request.ParentRevisionByRepo, item.RepoPath);
+                var rev = parentRev.Length > 0 ? parentRev : Lookup(request.ParentRevisionByRepo, item.RepoPath);
                 if (string.IsNullOrWhiteSpace(rev))
                     rev = request.ParentRevision;
+
+                // 不填：父仓库停在它的最后 tag 版本；该仓库没有 tag 时保持不动。
+                if (string.IsNullOrWhiteSpace(rev) && request.PerTargetVersions)
+                {
+                    var latestTag = VersionBumper.Latest(repo.Tags, request.VersionPolicy);
+                    if (latestTag == null)
+                    {
+                        item.TargetSha = repo.HeadSha;
+                        item.Status = BatchItemStatus.NoChange;
+                        item.Action = BatchItemAction.None;
+                        item.Reason = "该仓库没有 tag，父仓库保持不动";
+                        plan.Items.Add(item);
+                        return;
+                    }
+
+                    rev = latestTag.Original;
+                }
+
                 item.TargetRev = rev ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(rev))
@@ -329,7 +359,27 @@ namespace SourceGit.Batch
                     CurrentSha = sub.CurrentSha,
                 };
 
+                var effectiveTarget = target;
                 var rev = ResolveSubmoduleRev(request, repo, sub, pattern, target);
+
+                if (request.PerTargetVersions)
+                {
+                    rev = PerTargetRev(request, repo, sub, pattern) ?? string.Empty;
+                    effectiveTarget = rev == BatchRequest.LatestSentinel
+                        ? BatchTarget.Latest
+                        : BatchTarget.SpecifiedRevision;
+
+                    // 不填：保持父仓库所选版本里记录的锁定版本。
+                    if (rev.Length == 0)
+                    {
+                        item.TargetSha = sub.CurrentSha;
+                        item.Status = BatchItemStatus.NoChange;
+                        item.Action = BatchItemAction.None;
+                        item.Reason = "沿用以父仓库所选版本锁定的值";
+                        plan.Items.Add(item);
+                        continue;
+                    }
+                }
                 item.TargetRev = rev ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(rev))
@@ -341,14 +391,14 @@ namespace SourceGit.Batch
                 }
 
                 var refs = await SafeListAsync(probe, sub.Url, cancellationToken).ConfigureAwait(false);
-                var sha = target == BatchTarget.Latest
+                var sha = effectiveTarget == BatchTarget.Latest
                     ? ResolveLatest(refs, sub.Branch)
                     : ResolveRevision(refs, rev);
 
                 if (sha == null)
                 {
                     item.Status = BatchItemStatus.Unresolved;
-                    item.Reason = target == BatchTarget.Latest
+                    item.Reason = effectiveTarget == BatchTarget.Latest
                         ? "无法解析远端分支"
                         : "该远端不存在此版本";
                     plan.Items.Add(item);
@@ -467,7 +517,27 @@ namespace SourceGit.Batch
                         TargetUrl = child.Url,
                     };
 
+                    var effectiveTarget = target;
                     var rev = ResolveSubmoduleRev(request, repo, reference, child.Name, target);
+
+                    if (request.PerTargetVersions)
+                    {
+                        rev = PerTargetRev(request, repo, reference, child.Name) ?? string.Empty;
+                        effectiveTarget = rev == BatchRequest.LatestSentinel
+                            ? BatchTarget.Latest
+                            : BatchTarget.SpecifiedRevision;
+
+                        if (rev.Length == 0)
+                        {
+                            item.TargetSha = child.CurrentSha;
+                            item.Status = BatchItemStatus.NoChange;
+                            item.Action = BatchItemAction.None;
+                            item.Reason = "沿用以父仓库所选版本锁定的值";
+                            plan.Items.Add(item);
+                            queue.Enqueue(item);
+                            continue;
+                        }
+                    }
                     item.TargetRev = rev ?? string.Empty;
 
                     if (string.IsNullOrWhiteSpace(rev))
@@ -494,14 +564,14 @@ namespace SourceGit.Batch
                     }
 
                     var refs = await SafeListAsync(probe, child.Url, cancellationToken).ConfigureAwait(false);
-                    var sha = target == BatchTarget.Latest
+                    var sha = effectiveTarget == BatchTarget.Latest
                         ? ResolveLatest(refs, child.Branch)
                         : ResolveRevision(refs, rev);
 
                     if (sha == null)
                     {
                         item.Status = BatchItemStatus.Unresolved;
-                        item.Reason = target == BatchTarget.Latest ? "无法解析远端分支" : "该远端不存在此版本";
+                        item.Reason = effectiveTarget == BatchTarget.Latest ? "无法解析远端分支" : "该远端不存在此版本";
                         plan.Items.Add(item);
                         continue;
                     }
@@ -576,6 +646,28 @@ namespace SourceGit.Batch
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// The per-target intent of the scope-based model. Null when that model is not in use.
+        /// </summary>
+        private static string PerTargetRev(BatchRequest request, RepositorySnapshot repo, SubmoduleRef sub, string matchedPattern)
+        {
+            if (!request.PerTargetVersions)
+                return null;
+
+            var key = BatchRequest.IdentityKey(repo.Path, sub.Path);
+            if (Lookup(request.VersionByPath, key) is { Length: > 0 } byPath)
+                return byPath;
+
+            if (Lookup(request.VersionByName, sub.Name) is { Length: > 0 } byName)
+                return byName;
+
+            if (Lookup(request.VersionByName, matchedPattern) is { Length: > 0 } byPattern)
+                return byPattern;
+
+            // Nothing chosen for this target: keep what the parent's revision records.
+            return string.Empty;
         }
 
         private static string ResolveSubmoduleRev(

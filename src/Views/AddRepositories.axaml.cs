@@ -19,8 +19,13 @@ namespace SourceGit.Views
             e.Handled = true;
 
             var path = await PickFolderAsync();
-            if (path != null && DataContext is ViewModels.AddRepositories vm)
-                vm.FolderPath = path;
+            if (path == null || DataContext is not ViewModels.AddRepositories vm)
+                return;
+
+            vm.FolderPath = path;
+
+            // Choosing the folder is the whole gesture: scan it right away.
+            await vm.ScanLocalAsync();
         }
 
         private async void OnPickCloneDir(object sender, RoutedEventArgs e)
@@ -30,14 +35,6 @@ namespace SourceGit.Views
             var path = await PickFolderAsync();
             if (path != null && DataContext is ViewModels.AddRepositories vm)
                 vm.CloneDir = path;
-        }
-
-        private async void OnScan(object sender, RoutedEventArgs e)
-        {
-            e.Handled = true;
-
-            if (DataContext is ViewModels.AddRepositories vm)
-                await vm.ScanLocalAsync();
         }
 
         private async void OnDiscover(object sender, RoutedEventArgs e)

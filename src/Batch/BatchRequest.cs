@@ -37,6 +37,17 @@ namespace SourceGit.Batch
         /// <summary>Per-repository parent revision override. Key = repository path.</summary>
         public Dictionary<string, string> ParentRevisionByRepo { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// True under the scope-based wizard, where EVERY target carries its own intent:
+        ///   absent        -> keep the version the parent's chosen revision records
+        ///   "@latest"     -> resolve the remote's latest commit
+        ///   anything else -> resolve it as a revision (tag / branch / SHA)
+        /// </summary>
+        public bool PerTargetVersions { get; set; }
+
+        /// <summary>The value that means "resolve the remote's latest commit".</summary>
+        public const string LatestSentinel = "@latest";
+
         /// <summary>Whether a tag is created on the outermost parent after locking.</summary>
         public bool TagAfterLock { get; set; }
 
