@@ -167,6 +167,28 @@ namespace SourceGit.ViewModels
             $"{RepoName}  [{Branch}]  {Short(Sha)}  {Subject}" +
             (Depth > 1 ? $"   (第 {Depth} 层，需先推送内层)" : string.Empty);
 
+        /// <summary>
+        /// What the preview shows for a target: the version, never a raw SHA. A blank choice
+        /// means "keep", and the sentinel means "the remote's latest commit".
+        /// </summary>
+        private static string VersionText(BatchPlanItem item)
+        {
+            var rev = item.TargetRev ?? string.Empty;
+
+            if (item.IsParent)
+            {
+                if (rev.Length == 0)
+                    return "最后 tag 版本";
+
+                return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
+            }
+
+            if (rev.Length == 0)
+                return "保持锁定版本";
+
+            return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
+        }
+
         private static string Short(string sha) =>
             string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
 
@@ -197,7 +219,7 @@ namespace SourceGit.ViewModels
         public string Display =>
             $"{Repo} · {Item}" +
             (string.IsNullOrEmpty(Level) || Level == "—" ? "" : $" (L{Level})") +
-            $"  {Short(Current)} → {Short(Target)}  {StatusText}" +
+            $"   目标：{(string.IsNullOrEmpty(Target) ? "-" : Target)}   {StatusText}" +
             (string.IsNullOrEmpty(Reason) ? "" : $"  {Reason}");
 
         public string StatusText => Status switch
@@ -208,6 +230,28 @@ namespace SourceGit.ViewModels
             "Skipped" => "跳过",
             _ => Status,
         };
+
+        /// <summary>
+        /// What the preview shows for a target: the version, never a raw SHA. A blank choice
+        /// means "keep", and the sentinel means "the remote's latest commit".
+        /// </summary>
+        private static string VersionText(BatchPlanItem item)
+        {
+            var rev = item.TargetRev ?? string.Empty;
+
+            if (item.IsParent)
+            {
+                if (rev.Length == 0)
+                    return "最后 tag 版本";
+
+                return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
+            }
+
+            if (rev.Length == 0)
+                return "保持锁定版本";
+
+            return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
+        }
 
         private static string Short(string sha)
         {
@@ -581,7 +625,7 @@ namespace SourceGit.ViewModels
                         Item = item.IsParent ? "（父自身）" : item.SubmodulePath,
                         Level = item.IsParent ? "—" : item.Depth.ToString(),
                         Current = item.CurrentSha,
-                        Target = item.TargetSha,
+                        Target = VersionText(item),
                         Action = item.Action.ToString(),
                         Status = item.Status.ToString(),
                         Reason = item.Reason,
@@ -793,6 +837,28 @@ namespace SourceGit.ViewModels
             }
 
             return 1;
+        }
+
+        /// <summary>
+        /// What the preview shows for a target: the version, never a raw SHA. A blank choice
+        /// means "keep", and the sentinel means "the remote's latest commit".
+        /// </summary>
+        private static string VersionText(BatchPlanItem item)
+        {
+            var rev = item.TargetRev ?? string.Empty;
+
+            if (item.IsParent)
+            {
+                if (rev.Length == 0)
+                    return "最后 tag 版本";
+
+                return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
+            }
+
+            if (rev.Length == 0)
+                return "保持锁定版本";
+
+            return rev == BatchRequest.LatestSentinel ? "最新提交" : rev;
         }
 
         private static string Short(string sha) =>
