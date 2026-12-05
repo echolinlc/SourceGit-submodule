@@ -283,8 +283,9 @@ namespace SourceGit.ViewModels
         }
 
         /// <summary>
-        /// Opens a source (folder or remote project) in its own tab, exactly the way a
-        /// repository gets one: an already-open source is focused instead of duplicated.
+        /// Opens a source (folder or remote project) the same way a repository is opened: an
+        /// ordinary repository tab, showing one of the repositories it contains, with the
+        /// folder's tree attached to the page so the others can be picked from there.
         /// </summary>
         public void OpenSourceInTab(RepositoryNode source)
         {
@@ -293,17 +294,71 @@ namespace SourceGit.ViewModels
 
             foreach (var one in Pages)
             {
-                if (one.Data is SourcePage existing && ReferenceEquals(existing.Source, source))
+                if (one.Data is Repository { FolderSource: { } shown } && ReferenceEquals(shown.Source, source))
                 {
                     ActivePage = one;
                     return;
                 }
             }
 
-            var vm = new SourcePage(source);
-            var page = new LauncherPage(source, vm);
-            Pages.Add(page);
-            ActivePage = page;
+            var folder = new SourcePage(source);
+            var first = FindFirstRepository(source);
+            if (first == null)
+            {
+                Models.Notification.Send(null, "该来源下还没有可打开的仓库。", true);
+                return;
+            }
+
+            OpenRepositoryInTab(first, null);
+
+            // Attach the folder tree to the page that was just opened (or reused).
+            if (_activePage?.Data is Repository repo)
+                repo.FolderSource = folder;
+        }
+
+        private static RepositoryNode FindFirstRepository(RepositoryNode node)
+        {
+            foreach (var child in node.SubNodes)
+            {
+                if (child.IsRepository)
+                    return child;
+
+                var found = FindFirstRepository(child);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Shows another repository from the same folder in an existing page, keeping its
+        /// folder tree so the page can walk back and forth between the folder's repositories.
+        /// Everything else about the page is the ordinary repository page.
+        /// </summary>
+        public void SwitchRepositoryInPage(LauncherPage page, RepositoryNode node, SourcePage folder)
+        {
+            if (page == null || node is not { IsRepository: true } || !Directory.Exists(node.Id))
+                return;
+
+            if (page.Data is Repository current &&
+                string.Equals(current.FullPath, node.Id, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var isBare = new Commands.IsBareRepository(node.Id).GetResult();
+            var gitDir = isBare ? node.Id : GetRepositoryGitDir(node.Id);
+            if (string.IsNullOrEmpty(gitDir))
+                return;
+
+            var repo = new Repository(isBare, node.Id, gitDir);
+            repo.Open();
+            repo.FolderSource = folder;
+
+            page.Node = node;
+            page.Data = repo;
+
+            if (_activePage == page)
+                PostActivePageChanged();
         }
 
         public void OpenRepositoryInTab(string repo, LauncherPage page)

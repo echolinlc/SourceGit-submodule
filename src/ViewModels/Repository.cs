@@ -29,6 +29,25 @@ namespace SourceGit.ViewModels
             get;
         }
 
+        /// <summary>
+        /// When this page was opened from a folder, the folder's repository tree — so the page
+        /// lists every repository under that folder and can switch between them. Null for a
+        /// plain repository tab, which is the normal case.
+        /// </summary>
+        public SourcePage FolderSource
+        {
+            get => _folderSource;
+            set
+            {
+                if (SetProperty(ref _folderSource, value))
+                    OnPropertyChanged(nameof(HasFolderSource));
+            }
+        }
+
+        public bool HasFolderSource => _folderSource != null;
+
+        private SourcePage _folderSource = null;
+
         public Models.RepositorySettings Settings
         {
             get => _settings;

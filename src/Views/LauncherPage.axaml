@@ -20,10 +20,6 @@
             <v:WelcomeToolbar/>
           </DataTemplate>
 
-          <DataTemplate DataType="vm:SourcePage">
-            <v:SourcePageToolbar/>
-          </DataTemplate>
-
           <DataTemplate DataType="vm:Repository">
             <v:RepositoryToolbar/>
           </DataTemplate>
@@ -41,10 +37,6 @@
                        BorderThickness="1"
                        BorderBrush="{DynamicResource Brush.Border0}"
                        Background="{DynamicResource Brush.Window}"/>
-          </DataTemplate>
-
-          <DataTemplate DataType="vm:SourcePage">
-            <v:SourcePageView/>
           </DataTemplate>
 
           <DataTemplate DataType="vm:Repository">

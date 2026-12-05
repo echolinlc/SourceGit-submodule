@@ -275,7 +275,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar (Branches/Remotes/Tags/Submodules/Worktrees) -->
-            <Grid Grid.Column="0" RowDefinitions="Auto,*" IsVisible="{Binding #ThisControl.IsNormalSidebarVisible, Mode=OneWay}">
+            <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" IsVisible="{Binding #ThisControl.IsNormalSidebarVisible, Mode=OneWay}">
               <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                 <!-- Hide Sidebar -->
                 <ToggleButton Grid.Column="0"
@@ -321,7 +321,93 @@
                 </TextBox>
               </Grid>
 
-              <Grid Grid.Row="1" x:Name="LeftSidebarGroups" Margin="0,4,0,0" RowDefinitions="Auto,Auto,28,Auto,28,Auto,28,Auto,28,Auto,28,Auto" SizeChanged="OnLeftSidebarSizeChanged">
+              <!--
+                The folder this page was opened from, when there is one. It lists every
+                repository under that folder (nested as the folders are), and picking one
+                simply shows that repository here — the same page, the same everything.
+              -->
+              <Border Grid.Row="1"
+                      Margin="4,6,4,0"
+                      Padding="6"
+                      CornerRadius="6"
+                      Background="{DynamicResource Brush.Contents}"
+                      BorderThickness="1"
+                      BorderBrush="{DynamicResource Brush.Border2}"
+                      IsVisible="{Binding HasFolderSource, Mode=OneWay}">
+                <Grid RowDefinitions="Auto,Auto,Auto">
+                  <TextBlock Grid.Row="0"
+                             VerticalAlignment="Center"
+                             FontSize="12"
+                             Classes="bold"
+                             TextTrimming="CharacterEllipsis"
+                             Text="{Binding FolderSource.Title, Mode=OneWay}"/>
+
+                  <TextBlock Grid.Row="1"
+                             Margin="0,2,0,4"
+                             FontSize="11"
+                             TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource Brush.FG2}"
+                             Text="{Binding FolderSource.Summary, Mode=OneWay}"/>
+
+                  <ListBox Grid.Row="2"
+                           x:Name="FolderTree"
+                           MaxHeight="200"
+                           Background="Transparent"
+                           Focusable="True"
+                           ItemsSource="{Binding FolderSource.Rows}"
+                           SelectionMode="Single"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           SelectionChanged="OnFolderTreeSelectionChanged"
+                           DoubleTapped="OnFolderTreeDoubleTapped">
+                    <ListBox.Styles>
+                      <Style Selector="ListBoxItem" x:DataType="vm:RepositoryNode">
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Height" Value="24"/>
+                        <Setter Property="CornerRadius" Value="4"/>
+                      </Style>
+                    </ListBox.Styles>
+
+                    <ListBox.ItemTemplate>
+                      <DataTemplate DataType="vm:RepositoryNode">
+                        <Grid Height="24"
+                              ColumnDefinitions="14,*,Auto"
+                              Margin="{Binding Depth, Converter={x:Static c:IntConverters.ToTreeMargin}}"
+                              ClipToBounds="True">
+                          <Path Grid.Column="0"
+                                Width="11" Height="11"
+                                VerticalAlignment="Center"
+                                Fill="{DynamicResource Brush.FG2}"
+                                Data="{DynamicResource Icons.Folder.Open}"
+                                IsVisible="{Binding IsContainer}"/>
+
+                          <Path Grid.Column="0"
+                                Width="11" Height="11"
+                                VerticalAlignment="Center"
+                                Fill="{DynamicResource Brush.FG2}"
+                                Data="{DynamicResource Icons.Repositories}"
+                                IsVisible="{Binding IsRepository}"/>
+
+                          <TextBlock Grid.Column="1"
+                                     Margin="4,0,0,0"
+                                     VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis"
+                                     Text="{Binding Name}"/>
+
+                          <TextBlock Grid.Column="2"
+                                     Margin="6,0,0,0"
+                                     VerticalAlignment="Center"
+                                     FontSize="11"
+                                     Foreground="{DynamicResource Brush.FG2}"
+                                     Text="{Binding Status.CurrentBranch, Mode=OneWay}"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Grid>
+              </Border>
+
+              <Grid Grid.Row="2" x:Name="LeftSidebarGroups" Margin="0,4,0,0" RowDefinitions="Auto,Auto,28,Auto,28,Auto,28,Auto,28,Auto,28,Auto" SizeChanged="OnLeftSidebarSizeChanged">
                 <!-- Pinned Branches -->
                 <ToggleButton Grid.Row="0" Classes="group_expander"
                               IsChecked="{Binding IsPinnedBranchGroupExpanded, Mode=TwoWay}"

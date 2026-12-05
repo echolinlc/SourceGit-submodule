@@ -534,23 +534,32 @@ namespace SourceGit.Views
             }
         }
         /// <summary>
-        /// Batch modification from the repository page: the wizard scoped to this repository,
-        /// so every matching submodule name can be updated/locked in one go.
+        /// 批量修改: opens the batch wizard. A page opened from a folder stands for that whole
+        /// folder, so every repository in it is included; a plain repository tab covers just
+        /// the repository it shows.
         /// </summary>
-        private void OpenBatchModify(object sender, RoutedEventArgs e)
+        private void OnBatchModify(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
 
             if (DataContext is not ViewModels.Repository repo)
                 return;
 
+            var targets = repo.FolderSource?.AllRepositoryPaths() ?? [];
+            if (targets.Count == 0)
+                targets = [repo.FullPath];
+
+            OpenBatchWizard(targets);
+        }
+
+        private void OpenBatchWizard(System.Collections.Generic.List<string> targets)
+        {
             var page = this.FindAncestorOfType<LauncherPage>();
             if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
                 return;
 
-            var wizard = new ViewModels.BatchOperation([repo.FullPath]);
+            var wizard = new ViewModels.BatchOperation(targets);
             ctx.Popup = wizard;
             _ = wizard.LoadAsync();
-        }
-    }
+        }    }
 }

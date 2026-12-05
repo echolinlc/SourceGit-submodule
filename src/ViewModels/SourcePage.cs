@@ -246,6 +246,14 @@ namespace SourceGit.ViewModels
             }
         }
 
+        /// <summary>Every local repository path in this source (used by the folder batch button).</summary>
+        public List<string> AllRepositoryPaths()
+        {
+            var paths = new List<string>();
+            CollectSubtreePaths(Source, paths);
+            return paths;
+        }
+
         /// <summary>Every local repository path under a node, recursively.</summary>
         public static void CollectSubtreePaths(RepositoryNode node, List<string> outs)
         {

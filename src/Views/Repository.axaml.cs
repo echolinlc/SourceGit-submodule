@@ -567,6 +567,44 @@ namespace SourceGit.Views
             }
         }
 
+        /// <summary>
+        /// The folder tree, when this page was opened from a folder: picking a repository
+        /// shows it here — the same repository page, the same everything.
+        /// </summary>
+        private void OnFolderTreeSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (DataContext is not ViewModels.Repository { FolderSource: { } folder } repo)
+                return;
+
+            if (sender is ListBox { SelectedItem: ViewModels.RepositoryNode { IsRepository: true } node })
+                SwitchTo(node, folder, repo);
+        }
+
+        private void OnFolderTreeDoubleTapped(object sender, TappedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (sender is Grid { DataContext: ViewModels.RepositoryNode node } &&
+                DataContext is ViewModels.Repository { FolderSource: { } folder } repo)
+            {
+                if (node.IsRepository)
+                    SwitchTo(node, folder, repo);
+                else
+                    folder.ToggleExpand(node);
+            }
+        }
+
+        private void SwitchTo(ViewModels.RepositoryNode node, ViewModels.SourcePage folder, ViewModels.Repository current)
+        {
+            if (folder == null || string.Equals(node.Id, current?.FullPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page?.DataContext is not ViewModels.LauncherPage ctx)
+                return;
+
+            SourceGit.App.GetLauncher().SwitchRepositoryInPage(ctx, node, folder);
+        }
         private bool _isNormalSidebarVisible = true;
         private bool _isCommitSearchPanelVisible = false;
         private double _sidebarMinWidth = 200;
