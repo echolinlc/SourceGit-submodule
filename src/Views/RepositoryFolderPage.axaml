@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             xmlns:c="using:SourceGit.Converters"
+             xmlns:v="using:SourceGit.Views"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="SourceGit.Views.RepositoryFolderPage"
+             x:DataType="vm:RepositoryFolderPage">
+  <Grid ColumnDefinitions="320,4,*" Margin="4">
+    <!-- Left: the folder's own tree, exactly mirroring the folder on disk -->
+    <Border Grid.Column="0"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource Brush.Border0}"
+            Background="{DynamicResource Brush.Window}">
+      <Grid RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="10,8,10,0">
+          <TextBlock FontSize="12" Classes="bold" Text="{Binding Title, Mode=OneWay}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Margin="10,2,10,4" FontSize="11" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Brush.FG2}"
+                   Text="{Binding RootDisplay, Mode=OneWay}"/>
+
+        <ListBox Grid.Row="2"
+                 x:Name="Tree"
+                 Background="Transparent"
+                 ItemsSource="{Binding Rows}"
+                 SelectionMode="Multiple"
+                 SelectionChanged="OnTreeSelectionChanged"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Margin" Value="0"/>
+              <Setter Property="Padding" Value="0"/>
+              <Setter Property="Height" Value="28"/>
+              <Setter Property="CornerRadius" Value="4"/>
+              <Setter Property="FocusAdorner">
+                <FocusAdornerTemplate>
+                  <Border Background="Transparent" BorderThickness="0"/>
+                </FocusAdornerTemplate>
+              </Setter>
+            </Style>
+          </ListBox.Styles>
+
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="vm:RepositoryFolderRow">
+              <Grid Background="Transparent"
+                    Height="28"
+                    ColumnDefinitions="16,20,*,Auto,Auto"
+                    Margin="{Binding Depth, Converter={x:Static c:IntConverters.ToTreeMargin}}"
+                    ClipToBounds="True"
+                    DoubleTapped="OnRowDoubleTapped"
+                    ContextRequested="OnRowContextRequested">
+                <ToggleButton Grid.Column="0"
+                              Classes="tree_expander"
+                              Width="14" Height="14"
+                              Focusable="False"
+                              HorizontalAlignment="Center"
+                              IsChecked="{Binding IsExpanded, Mode=OneWay}"
+                              IsVisible="{Binding IsFolder}"
+                              Click="OnToggleFolder"/>
+
+                <Path Grid.Column="1"
+                      Width="13" Height="13"
+                      HorizontalAlignment="Center"
+                      Fill="{DynamicResource Brush.FG2}"
+                      Data="{DynamicResource Icons.Folder.Open}"
+                      IsVisible="{Binding IsFolder}"/>
+
+                <Path Grid.Column="1"
+                      Width="13" Height="13"
+                      HorizontalAlignment="Center"
+                      Fill="{DynamicResource Brush.FG2}"
+                      Data="{DynamicResource Icons.Repositories}"
+                      IsVisible="{Binding IsRepository}"/>
+
+                <Path Grid.Column="1"
+                      Width="13" Height="13"
+                      HorizontalAlignment="Center"
+                      Fill="Orange"
+                      Data="{DynamicResource Icons.Repositories}"
+                      IsVisible="{Binding IsUncloned}"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" ClipToBounds="True">
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}"/>
+                  <TextBlock Margin="8,0,0,0"
+                             VerticalAlignment="Center"
+                             FontFamily="{DynamicResource Fonts.Monospace}"
+                             FontSize="12"
+                             Foreground="{DynamicResource Brush.FG2}"
+                             Text="{Binding Branch, Mode=OneWay}"
+                             IsVisible="{Binding HasBranch}"/>
+                </StackPanel>
+
+                <Border Grid.Column="3"
+                        Margin="6,0,0,0"
+                        Padding="5,0"
+                        Height="18"
+                        CornerRadius="4"
+                        VerticalAlignment="Center"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource Brush.FG2}"
+                        IsVisible="{Binding HasBadge}">
+                  <TextBlock FontSize="11" VerticalAlignment="Center" Text="{Binding Badge, Mode=OneWay}"/>
+                </Border>
+
+                <Button Grid.Column="4"
+                        Height="22" Padding="8,0" Margin="6,0,6,0"
+                        HorizontalAlignment="Right"
+                        Content="克隆"
+                        Click="OnCloneEntry"
+                        IsVisible="{Binding IsUncloned}"/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+    </Border>
+
+    <GridSplitter Grid.Column="1" Width="4" Background="Transparent" ResizeDirection="Columns"/>
+
+    <!-- Right: what is selected -->
+    <Border Grid.Column="2"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource Brush.Border0}"
+            Background="{DynamicResource Brush.Window}">
+      <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14,12">
+        <TextBlock Grid.Row="0" FontSize="18" Classes="bold"
+                   Text="{Binding SelectionHeader, Mode=OneWay}"/>
+
+        <TextBlock Grid.Row="1" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Brush.FG2}"
+                   Text="{Binding Status, Mode=OneWay}"/>
+
+        <ItemsControl Grid.Row="2" Margin="0,10,0,0" ItemsSource="{Binding Selection}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:RepositoryFolderRow">
+              <Border Margin="0,0,0,6" Padding="10,6" CornerRadius="6"
+                      BorderThickness="1"
+                      BorderBrush="{DynamicResource Brush.Border2}"
+                      Background="{DynamicResource Brush.Contents}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                  <Path Grid.Column="0" Width="13" Height="13" VerticalAlignment="Center"
+                        Fill="{DynamicResource Brush.FG2}"
+                        Data="{DynamicResource Icons.Repositories}"/>
+                  <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}"/>
+                  <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center"
+                             FontFamily="{DynamicResource Fonts.Monospace}" FontSize="12"
+                             Foreground="{DynamicResource Brush.FG2}"
+                             Text="{Binding Branch, Mode=OneWay}"/>
+                  <TextBlock Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11"
+                             Text="{Binding Badge, Mode=OneWay}"/>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+          <Button Height="30" Padding="14,0" Click="OnBatchOperation"
+                  IsEnabled="{Binding HasSelection}"
+                  Content="批量操作这些仓库  →"/>
+          <Button Height="30" Padding="14,0" Margin="8,0,0,0" Click="OnOpenSelected"
+                  IsEnabled="{Binding HasSelection}"
+                  Content="打开选中仓库"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

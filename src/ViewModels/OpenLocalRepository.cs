@@ -88,6 +88,19 @@ namespace SourceGit.ViewModels
                 }
                 else
                 {
+                    // A folder that is not a repository but CONTAINS repositories is a folder
+                    // source: open it as its own page instead of offering to init here.
+                    var found = await RepositorySourceOps.ScanAsync(_repoPath);
+                    if (found.Count > 0)
+                    {
+                        var source = await RegisterFolderSourceAsync(_repoPath);
+                        if (source != null)
+                        {
+                            App.GetLauncher().OpenFolderInTab(source);
+                            return true;
+                        }
+                    }
+
                     var launcher = App.GetLauncher();
                     if (Models.SafeDirectories.IsUntrustedRepository(test.StdErr) &&
                         Models.SafeDirectories.TryGetSafeDirectoryValue(_repoPath, test.StdErr, out var safeDirectory))
@@ -123,6 +136,37 @@ namespace SourceGit.ViewModels
             Welcome.Instance.Refresh();
             node.Open();
             return true;
+        }
+
+        /// <summary>
+        /// Registers a folder that merely CONTAINS repositories as a source, and returns it.
+        /// Re-uses one that is already registered.
+        /// </summary>
+        private static async Task<RepositoryNode> RegisterFolderSourceAsync(string folder)
+        {
+            var normalized = folder.Replace('\\', '/').TrimEnd('/');
+            if (string.IsNullOrEmpty(normalized))
+                return null;
+
+            var existing = Preferences.Instance.FindNode(normalized);
+            if (existing is { IsSource: true })
+            {
+                await existing.RefreshSourceAsync();
+                return existing;
+            }
+
+            var source = new RepositoryNode()
+            {
+                Id = normalized,
+                Name = Path.GetFileName(normalized),
+                IsRepository = false,
+                SourceKind = RepositorySourceKind.LocalFolder,
+                IsExpanded = true,
+            };
+
+            Preferences.Instance.AddNode(source, null, false);
+            await source.RefreshSourceAsync();
+            return source;
         }
 
         private void CollectGroups(List<TargetGroup> outs, List<RepositoryNode> collections, string prefix = null)

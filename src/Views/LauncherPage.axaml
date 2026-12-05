@@ -20,6 +20,10 @@
             <v:WelcomeToolbar/>
           </DataTemplate>
 
+          <DataTemplate DataType="vm:RepositoryFolderPage">
+            <v:RepositoryFolderToolbar/>
+          </DataTemplate>
+
           <DataTemplate DataType="vm:Repository">
             <v:RepositoryToolbar/>
           </DataTemplate>
@@ -37,6 +41,10 @@
                        BorderThickness="1"
                        BorderBrush="{DynamicResource Brush.Border0}"
                        Background="{DynamicResource Brush.Window}"/>
+          </DataTemplate>
+
+          <DataTemplate DataType="vm:RepositoryFolderPage">
+            <v:RepositoryFolderPage/>
           </DataTemplate>
 
           <DataTemplate DataType="vm:Repository">

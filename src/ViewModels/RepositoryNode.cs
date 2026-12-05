@@ -184,7 +184,10 @@ namespace SourceGit.ViewModels
             if (!isLocal && string.IsNullOrWhiteSpace(cloneRoot))
                 cloneRoot = RepositorySourceOps.DefaultCloneDir(_sourceUrl);
 
-            var existing = new List<RepositoryNode>(SubNodes);
+            // Nested repositories live deeper than the direct children now, so collect the
+            // whole subtree when deciding what is stale.
+            var existing = new List<RepositoryNode>();
+            CollectDescendants(this, existing);
 
             if (isLocal)
             {
@@ -222,7 +225,7 @@ namespace SourceGit.ViewModels
             {
                 if (isLocal)
                 {
-                    Preferences.Instance.FindOrAddNodeByRepositoryPath(entry.LocalPath, this, false, false);
+                    AddNestedRepository(entry);
                     continue;
                 }
 
@@ -257,9 +260,121 @@ namespace SourceGit.ViewModels
                 }
             }
 
+            PruneEmptyFolders();
+            SortTreeAlphabetically();
             Preferences.Instance.Save();
             Welcome.Instance.Refresh();
             return SubNodes.Count;
+        }
+
+        /// <summary>
+        /// Adds one discovered repository under the folder path it was found at, creating the
+        /// intermediate folder nodes so the tree mirrors the folder on disk.
+        ///
+        /// The scanner already reports the path relative to the scanned root (for example
+        /// "sub/child-b"), which is exactly the nesting the tree should show.
+        /// </summary>
+        private void AddNestedRepository(Batch.DiscoveredRepository entry)
+        {
+            var relative = (entry.Name ?? string.Empty).Replace('\\', '/').Trim('/');
+            var segments = relative.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length == 0)
+                return;
+
+            var normalized = Batch.BatchRequest.Normalize(entry.LocalPath);
+
+            // The tree is keyed by path across the whole document, so a repository that is
+            // already managed elsewhere is left where it is instead of being duplicated here.
+            if (Preferences.Instance.FindNode(normalized) != null)
+                return;
+
+            var parent = this;
+            for (var i = 0; i < segments.Length - 1; i++)
+                parent = FindOrCreateChildFolder(parent, segments[i]);
+
+            Preferences.Instance.AddNode(new RepositoryNode()
+            {
+                Id = normalized,
+                Name = segments[^1],
+                IsRepository = true,
+            }, parent, false);
+        }
+
+        private static void CollectDescendants(RepositoryNode parent, List<RepositoryNode> outs)
+        {
+            foreach (var child in parent.SubNodes)
+            {
+                outs.Add(child);
+                CollectDescendants(child, outs);
+            }
+        }
+
+        private static RepositoryNode FindOrCreateChildFolder(RepositoryNode parent, string name)
+        {
+            foreach (var child in parent.SubNodes)
+            {
+                if (!child.IsRepository && child.SourceKind == RepositorySourceKind.None &&
+                    string.Equals(child.Name, name, StringComparison.Ordinal))
+                    return child;
+            }
+
+            var folder = new RepositoryNode()
+            {
+                Id = Guid.NewGuid().ToString(),
+                Name = name,
+                IsRepository = false,
+                IsExpanded = true,
+            };
+
+            Preferences.Instance.AddNode(folder, parent, false);
+            return folder;
+        }
+
+        /// <summary>Drops folder nodes that no longer contain anything (deepest first).</summary>
+        private void PruneEmptyFolders()
+        {
+            var changed = true;
+            while (changed)
+                changed = PruneEmptyFoldersOnce(this);
+        }
+
+        private static bool PruneEmptyFoldersOnce(RepositoryNode parent)
+        {
+            var removed = false;
+            var children = new List<RepositoryNode>(parent.SubNodes);
+
+            foreach (var child in children)
+            {
+                if (child.IsRepository || child.IsSource || child.IsUncloned)
+                    continue;
+
+                if (PruneEmptyFoldersOnce(child))
+                    removed = true;
+
+                if (child.SubNodes.Count == 0)
+                {
+                    Preferences.Instance.RemoveNode(child, false);
+                    removed = true;
+                }
+            }
+
+            return removed;
+        }
+
+        /// <summary>Folders before repositories, each alphabetical — how a file manager reads.</summary>
+        private void SortTreeAlphabetically()
+        {
+            SubNodes.Sort((a, b) =>
+            {
+                var af = a.IsRepository ? 1 : 0;
+                var bf = b.IsRepository ? 1 : 0;
+                return af != bf
+                    ? af - bf
+                    : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+            });
+
+            foreach (var child in SubNodes)
+                child.SortTreeAlphabetically();
         }
 
         /// <summary>Removes this source from the tree. Repositories on disk stay untouched.</summary>

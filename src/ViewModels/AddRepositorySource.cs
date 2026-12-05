@@ -93,6 +93,9 @@ namespace SourceGit.ViewModels
             Preferences.Instance.Save();
             Welcome.Instance.Refresh();
 
+            // Same treatment as opening a repository: the folder gets its own tab.
+            App.GetLauncher().OpenFolderInTab(source);
+
             Models.Notification.Send(null, $"已添加来源「{source.Name}」，包含 {added} 个仓库。");
             return Task.FromResult(true);
         }
@@ -120,6 +123,37 @@ namespace SourceGit.ViewModels
         {
             get => _directRemote;
             set => SetProperty(ref _directRemote, value);
+        }
+
+        /// <summary>
+        /// Download the repositories now. When false the source is only listed, and every
+        /// entry shows as 未克隆 — the same page either way, only the badge differs.
+        /// </summary>
+        public bool CloneNow
+        {
+            get => _cloneNow;
+            set
+            {
+                if (SetProperty(ref _cloneNow, value))
+                    OnPropertyChanged(nameof(JustShow));
+            }
+        }
+
+        public bool JustShow
+        {
+            get => !_cloneNow;
+            set
+            {
+                if (value)
+                    CloneNow = false;
+            }
+        }
+
+        /// <summary>Progress text shown while the repositories are being downloaded.</summary>
+        public string CloneProgress
+        {
+            get => _cloneProgress;
+            set => SetProperty(ref _cloneProgress, value);
         }
 
         public ObservableCollection<SourceEntryOption> Entries { get; } = [];
@@ -225,6 +259,12 @@ namespace SourceGit.ViewModels
                 Preferences.Instance.AddNode(source, null, false);
                 await source.RefreshSourceAsync();
 
+                if (_cloneNow)
+                    await CloneAllUnclonedAsync(source);
+
+                // Same treatment as opening a repository: the source gets its own tab.
+                App.GetLauncher().OpenFolderInTab(source);
+
                 Models.Notification.Send(null,
                     $"已添加远程来源「{source.Name}」，检索到 {source.SubNodes.Count} 个仓库。");
                 return true;
@@ -235,9 +275,38 @@ namespace SourceGit.ViewModels
             }
         }
 
+        /// <summary>Downloads every entry that is not local yet, reporting failures.</summary>
+        private async Task CloneAllUnclonedAsync(RepositoryNode source)
+        {
+            var pending = new List<RepositoryNode>();
+            foreach (var child in source.SubNodes)
+            {
+                if (child.IsUncloned)
+                    pending.Add(child);
+            }
+
+            var failed = 0;
+            for (var i = 0; i < pending.Count; i++)
+            {
+                CloneProgress = $"克隆 ({i + 1}/{pending.Count}) {pending[i].Name} …";
+                ProgressDescription = CloneProgress;
+
+                if (await pending[i].CloneEntryAsync() != null)
+                    failed++;
+            }
+
+            await source.RefreshSourceAsync();
+
+            CloneProgress = failed == 0
+                ? $"已克隆 {pending.Count} 个仓库"
+                : $"克隆完成：成功 {pending.Count - failed}，失败 {failed}";
+        }
+
         private string _url = string.Empty;
         private string _cloneDir = string.Empty;
         private bool _directRemote = false;
+        private bool _cloneNow = false;
+        private string _cloneProgress = string.Empty;
         private string _status = string.Empty;
     }
 }

@@ -35,6 +35,15 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="后续方式"/>
+      <RadioButton GroupName="after" Content="仅展示（不下载，先看看有哪些仓库）"
+                   IsChecked="{Binding JustShow, Mode=TwoWay}"/>
+      <RadioButton GroupName="after" Content="全部克隆到工作区（克隆后可按本地方式操作）"
+                   IsChecked="{Binding CloneNow, Mode=TwoWay}"/>
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 IsVisible="{Binding CloneNow}"
+                 Text="克隆会逐个下载，仓库多时可能需要一段时间。"/>
+
       <TextBlock Classes="bold" Margin="0,6,0,0" Text="操作方式"/>
       <RadioButton GroupName="mode" Content="克隆到工作区（安全：先本地提交，确认后再推送）"
                    IsChecked="{Binding DirectRemote, Converter={x:Static BoolConverters.Not}}"/>
@@ -48,6 +57,7 @@
       </Grid>
 
       <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Status, Mode=OneWay}"/>
+      <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding CloneProgress, Mode=OneWay}"/>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

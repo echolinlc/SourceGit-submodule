@@ -46,6 +46,13 @@ namespace SourceGit.ViewModels
             Welcome.Instance.ClearSearchFilter();
         }
 
+        /// <summary>Opens any other kind of page — currently the folder/source page.</summary>
+        public LauncherPage(RepositoryNode node, object data)
+        {
+            _node = node;
+            _data = data;
+        }
+
         public LauncherPage(RepositoryNode node, Repository repo)
         {
             _node = node;
