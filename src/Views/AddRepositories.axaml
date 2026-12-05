@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="580" d:DesignHeight="560"
+             x:Class="SourceGit.Views.AddRepositories"
+             x:DataType="vm:AddRepositories">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="520">
+    <StackPanel Orientation="Vertical" Margin="8,0" Spacing="6">
+
+      <StackPanel Orientation="Horizontal">
+        <Path Width="16" Height="16" Data="{DynamicResource Icons.Repositories}"/>
+        <TextBlock FontSize="18" Margin="8,0,0,0" Classes="bold" Text="{Binding HeaderText, Mode=OneWay}"/>
+      </StackPanel>
+
+      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                 Text="添加后会登记为一个来源，并在仓库列表里按文件夹层级展开。不会删除磁盘上的任何东西。"/>
+
+      <!-- Where it comes from -->
+      <TextBlock Classes="bold" Margin="0,4,0,0" Text="来源"/>
+      <RadioButton GroupName="kind" Content="本地文件夹（递归扫描其中的仓库）"
+                   IsChecked="{Binding IsLocalMode, Mode=TwoWay}"/>
+      <RadioButton GroupName="kind" Content="远程地址（项目页，或单个仓库）"
+                   IsChecked="{Binding IsRemoteMode, Mode=TwoWay}"/>
+
+      <!-- Local -->
+      <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding IsLocalMode}" Margin="20,0,0,0">
+        <TextBox Grid.Column="0" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                 Watermark="例如 E:\work\repos"
+                 Text="{Binding FolderPath, Mode=TwoWay}"/>
+        <Button Grid.Column="1" Height="28" Margin="6,0,0,0" Content="浏览…" Click="OnPickFolder"/>
+        <Button Grid.Column="2" Height="28" Margin="6,0,0,0" Content="扫描" Click="OnScan"/>
+      </Grid>
+
+      <!-- Remote -->
+      <StackPanel Orientation="Vertical" Spacing="6" Margin="20,0,0,0" IsVisible="{Binding IsRemoteMode}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Grid.Column="0" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                   Watermark="例如 http://zzsv:6610/submodule-demo-project"
+                   Text="{Binding RemoteUrl, Mode=TwoWay}"/>
+          <Button Grid.Column="1" Height="28" Margin="6,0,0,0" Content="检索" Click="OnDiscover"/>
+        </Grid>
+
+        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                   Text="凭据沿用 git 已保存的，无需手输。"/>
+
+        <TextBlock Classes="bold" Margin="0,4,0,0" Text="后续方式"/>
+        <RadioButton GroupName="mode" Content="仅展示（不下载，先看看有哪些仓库）"
+                     IsChecked="{Binding JustShow, Mode=TwoWay}"/>
+        <RadioButton GroupName="mode" Content="全部克隆到工作区（克隆后可按本地方式操作）"
+                     IsChecked="{Binding CloneAll, Mode=TwoWay}"/>
+        <RadioButton GroupName="mode" Content="远程直连（不克隆；批量时直接改远端并推送，无法回滚）"
+                     IsChecked="{Binding DirectRemote, Mode=TwoWay}"/>
+
+        <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding NeedsCloneDir}">
+          <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="克隆到 "/>
+          <TextBox Grid.Column="1" Height="28" Padding="6,0" VerticalContentAlignment="Center"
+                   Text="{Binding CloneDir, Mode=TwoWay}"/>
+          <Button Grid.Column="2" Height="28" Margin="6,0,0,0" Content="浏览…" Click="OnPickCloneDir"/>
+        </Grid>
+      </StackPanel>
+
+      <!-- What was found -->
+      <TextBlock Classes="bold" Margin="0,6,0,0" Text="扫描 / 检索结果" IsVisible="{Binding HasEntries}"/>
+      <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SourceEntryOption">
+            <TextBlock Margin="4,2" TextTrimming="CharacterEllipsis" Text="{Binding Display, Mode=OneWay}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Status, Mode=OneWay}"/>
+      <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding ProgressText, Mode=OneWay}"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
