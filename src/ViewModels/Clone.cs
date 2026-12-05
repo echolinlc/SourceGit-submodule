@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
@@ -118,6 +118,12 @@ namespace SourceGit.ViewModels
 
         public override async Task<bool> Sure()
         {
+            // A remote FOLDER (a project holding several repositories) is not something to
+            // clone: list it and show it in the repository list, so this one button covers both
+            // "clone a repository" and "open a remote folder".
+            if (await TryAddRemoteFolderSourceAsync())
+                return true;
+
             ProgressDescription = "Clone ...";
 
             var log = new CommandLog("Clone");
@@ -247,5 +253,57 @@ namespace SourceGit.ViewModels
         private bool _canAutoSelectGroup = false;
         private int _bookmark = 0;
         private CancellationTokenSource _cancellation = null;
+        /// <summary>
+        /// True when the remote is a container (it lists repositories) rather than a single
+        /// repository, in which case it is registered as a remote source instead of cloned.
+        /// </summary>
+        private async Task<bool> TryAddRemoteFolderSourceAsync()
+        {
+            if (string.IsNullOrWhiteSpace(_remote))
+                return false;
+
+            // A single repository answers ls-remote with refs; a container typically does not.
+            var git = new Batch.ProcessBatchGitRunner();
+            var heads = await git.RunAsync(null, $"ls-remote --heads {Batch.GitArgs.Q(_remote)}");
+            if (heads.Ok && heads.StdOut.Trim().Length > 0)
+                return false;
+
+            List<Batch.DiscoveredRepository> found;
+            try
+            {
+                found = await RepositorySourceOps.DiscoverAsync(_remote);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            if (found.Count == 0)
+                return false;
+
+            var normalized = _remote.Replace('\\', '/').TrimEnd('/');
+            var source = Preferences.Instance.FindNode(normalized);
+            if (source is not { IsSource: true })
+            {
+                source = new RepositoryNode()
+                {
+                    Id = normalized,
+                    Name = Batch.BatchRemoteDiscovery.LastSegment(_remote),
+                    IsRepository = false,
+                    SourceKind = RepositorySourceKind.RemoteProject,
+                    SourceUrl = _remote,
+                    CloneDir = RepositorySourceOps.DefaultCloneDir(_remote),
+                    IsExpanded = true,
+                };
+
+                Preferences.Instance.AddNode(source, null, false);
+            }
+
+            await source.RefreshSourceAsync();
+
+            Models.Notification.Send(_pageId,
+                $"「{source.Name}」是包含 {found.Count} 个仓库的远程项目，已在仓库列表中展开。");
+            return true;
+        }
     }
 }

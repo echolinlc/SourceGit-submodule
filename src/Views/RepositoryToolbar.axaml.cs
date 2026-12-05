@@ -533,5 +533,24 @@ namespace SourceGit.Views
                 e.Handled = true;
             }
         }
+        /// <summary>
+        /// Batch modification from the repository page: the wizard scoped to this repository,
+        /// so every matching submodule name can be updated/locked in one go.
+        /// </summary>
+        private void OpenBatchModify(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            if (DataContext is not ViewModels.Repository repo)
+                return;
+
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
+                return;
+
+            var wizard = new ViewModels.BatchOperation([repo.FullPath]);
+            ctx.Popup = wizard;
+            _ = wizard.LoadAsync();
+        }
     }
 }
