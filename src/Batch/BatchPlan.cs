@@ -42,6 +42,12 @@ namespace SourceGit.Batch
         /// <summary>The SHA the revision resolved to on that item's own remote.</summary>
         public string TargetSha { get; set; } = string.Empty;
 
+        /// <summary>
+        /// That submodule's remote URL. Needed by the direct (no-clone) executor, which
+        /// has no working copy to read `remote.origin.url` from.
+        /// </summary>
+        public string TargetUrl { get; set; } = string.Empty;
+
         public BatchItemAction Action { get; set; } = BatchItemAction.None;
 
         public BatchItemStatus Status { get; set; } = BatchItemStatus.Ready;

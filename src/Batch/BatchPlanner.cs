@@ -322,6 +322,7 @@ namespace SourceGit.Batch
                     Kind = BatchItemKind.Submodule,
                     SubmoduleName = sub.Name,
                     SubmodulePath = BatchRequest.Normalize(sub.Path),
+                    TargetUrl = sub.Url,
                     ParentChain = BatchRequest.Normalize(sub.ParentChain),
                     Depth = sub.Depth,
                     ContainerPath = container,
@@ -463,6 +464,7 @@ namespace SourceGit.Batch
                         Depth = reference.Depth,
                         ContainerPath = container,
                         CurrentSha = child.CurrentSha,
+                        TargetUrl = child.Url,
                     };
 
                     var rev = ResolveSubmoduleRev(request, repo, reference, child.Name, target);
