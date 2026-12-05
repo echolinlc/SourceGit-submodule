@@ -140,6 +140,26 @@ namespace SourceGit.Views
             e.Handled = true;
         }
 
+        /// <summary>
+        /// The visible entry point: opens the source picker, which can work on the tree
+        /// selection, a scanned local folder, or a remote base URL.
+        /// </summary>
+        private void OnBatchOperationClicked(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
+                return;
+
+            ctx.Popup = new ViewModels.BatchSourcePicker(SelectedRepositoryPaths(null));
+        }
+
+        private void OnTreeSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            BatchOperationButton.IsEnabled = TreeContainer.SelectedItems is { Count: > 0 };
+        }
+
         private void OnTreeNodeContextRequested(object sender, ContextRequestedEventArgs ev)
         {
             if (sender is Grid { DataContext: ViewModels.RepositoryNode node } grid)

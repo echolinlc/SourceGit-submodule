@@ -1046,7 +1046,8 @@ Manually add a branch/tag history filter will disable this feature automatically
   <x:String x:Key="Text.Welcome.BatchOperation" xml:space="preserve">Batch Operation...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationAll" xml:space="preserve">Batch Operation on All Repositories...</x:String>
   <x:String x:Key="Text.Welcome.BatchOperationGroup" xml:space="preserve">Batch Operation in This Group...</x:String>
-  <x:String x:Key="Text.Welcome.BatchOperationEmpty" xml:space="preserve">No repositories selected.</x:String>
+  <x:String x:Key="Text.Welcome.BatchOperationHint" xml:space="preserve">Batch operation on the selected repositories (right-click works too)</x:String>
+  <x:String x:Key="Text.Welcome.BatchOperationEmpty" xml:space="preserve">Select at least one repository in the tree below first (hold Ctrl to multi-select).</x:String>
   <x:String x:Key="Text.Welcome.Clone" xml:space="preserve">Clone Repository</x:String>
   <x:String x:Key="Text.Welcome.Delete" xml:space="preserve">Delete</x:String>
   <x:String x:Key="Text.Welcome.DragDropTip" xml:space="preserve">DRAG &amp; DROP FOLDER SUPPORTED. CUSTOM GROUPING SUPPORTED.</x:String>

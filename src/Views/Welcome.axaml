@@ -19,7 +19,9 @@
     <!-- Managed Repositories -->
     <Grid Grid.Row="0" Grid.Column="1" RowDefinitions="Auto,*">
       <!-- Search Box -->
-      <TextBox Grid.Row="0"
+      <!-- Search Box + a visible entry to batch operations -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+      <TextBox Grid.Column="0"
                x:Name="SearchBox"
                Height="32"
                Padding="0"
@@ -58,9 +60,22 @@
         </TextBox.InnerRightContent>
       </TextBox>
 
+        <Button Grid.Column="1"
+                x:Name="BatchOperationButton"
+                IsEnabled="False"
+                Classes="icon_button"
+                Width="32" Height="32"
+                Margin="8,0,0,0"
+                Click="OnBatchOperationClicked"
+                ToolTip.Tip="{DynamicResource Text.Welcome.BatchOperationHint}">
+          <Path Width="16" Height="16" Data="{StaticResource Icons.Repositories}"/>
+        </Button>
+      </Grid>
+
       <!-- Repository Tree -->
       <v:RepositoryListBox Grid.Row="1"
                            x:Name="TreeContainer"
+                           SelectionChanged="OnTreeSelectionChanged"
                            Margin="0,8,8,0"
                            Focusable="True"
                            Background="Transparent"
