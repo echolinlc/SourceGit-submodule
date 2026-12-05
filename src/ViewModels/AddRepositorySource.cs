@@ -67,7 +67,7 @@ namespace SourceGit.ViewModels
             _status = $"该文件夹包含 {Entries.Count} 个仓库，将作为一个「本地文件夹来源」加入工作区。";
         }
 
-        public override Task<bool> Sure()
+        public override async Task<bool> Sure()
         {
             var source = new RepositoryNode()
             {
@@ -80,24 +80,12 @@ namespace SourceGit.ViewModels
 
             Preferences.Instance.AddNode(source, null, false);
 
-            var added = 0;
-            foreach (var entry in Entries)
-            {
-                if (!entry.IsSelected)
-                    continue;
+            // Builds the nested folder tree under this source, so the existing repository
+            // management page shows exactly what the folder contains.
+            await source.RefreshSourceAsync();
 
-                Preferences.Instance.FindOrAddNodeByRepositoryPath(entry.LocalPath, source, false, false);
-                added++;
-            }
-
-            Preferences.Instance.Save();
-            Welcome.Instance.Refresh();
-
-            // Same treatment as opening a repository: the folder gets its own tab.
-            App.GetLauncher().OpenFolderInTab(source);
-
-            Models.Notification.Send(null, $"已添加来源「{source.Name}」，包含 {added} 个仓库。");
-            return Task.FromResult(true);
+            Models.Notification.Send(null, $"已添加来源「{source.Name}」，包含 {Entries.Count} 个仓库。");
+            return true;
         }
 
         private string _status = string.Empty;
@@ -226,19 +214,6 @@ namespace SourceGit.ViewModels
                 return false;
             }
 
-            var selected = new List<SourceEntryOption>();
-            foreach (var entry in Entries)
-            {
-                if (entry.IsSelected)
-                    selected.Add(entry);
-            }
-
-            if (selected.Count == 0)
-            {
-                Status = "请至少勾选一个仓库";
-                return false;
-            }
-
             InProgress = true;
             try
             {
@@ -257,13 +232,14 @@ namespace SourceGit.ViewModels
                 };
 
                 Preferences.Instance.AddNode(source, null, false);
+                // The existing repository management page shows the source's contents, so build
+                // the folder tree there; download first when the user asked to.
                 await source.RefreshSourceAsync();
 
                 if (_cloneNow)
                     await CloneAllUnclonedAsync(source);
 
-                // Same treatment as opening a repository: the source gets its own tab.
-                App.GetLauncher().OpenFolderInTab(source);
+                await source.RefreshSourceAsync();
 
                 Models.Notification.Send(null,
                     $"已添加远程来源「{source.Name}」，检索到 {source.SubNodes.Count} 个仓库。");

@@ -357,16 +357,7 @@ namespace SourceGit.Views
 
             var isRemote = node.IsRemoteProject;
 
-            // Opening a source gets the same treatment as opening a repository: its own tab.
-            var openTab = new MenuItem();
-            openTab.Header = "在新标签页打开";
-            openTab.Icon = this.CreateMenuIcon("Icons.Folder.Open");
-            openTab.Click += (_, e) =>
-            {
-                App.GetLauncher().OpenFolderInTab(node);
-                e.Handled = true;
-            };
-
+            // A source expands in place — its contents are shown right here, in this page.
             var rescan = new MenuItem();
             rescan.Header = isRemote ? "重新检索" : "重新扫描";
             rescan.Icon = this.CreateMenuIcon("Icons.Loading");
@@ -424,8 +415,6 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            menu.Items.Add(openTab);
-            menu.Items.Add(new MenuItem() { Header = "-" });
             menu.Items.Add(rescan);
             menu.Items.Add(new MenuItem() { Header = "-" });
             menu.Items.Add(batchSource);
@@ -833,9 +822,7 @@ namespace SourceGit.Views
         {
             if (sender is Grid { DataContext: ViewModels.RepositoryNode node })
             {
-                if (node.IsSource)
-                    App.GetLauncher().OpenFolderInTab(node);
-                else if (node.IsRepository)
+                if (node.IsRepository)
                     node.Open();
                 else
                     ViewModels.Welcome.Instance.ToggleNodeIsExpanded(node);

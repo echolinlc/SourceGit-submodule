@@ -282,30 +282,6 @@ namespace SourceGit.ViewModels
             GC.Collect();
         }
 
-        /// <summary>
-        /// Opens (or focuses) a folder/source page — the same tab treatment a repository gets,
-        /// but its body is the folder's own tree. Nothing about the repository page changes.
-        /// </summary>
-        public void OpenFolderInTab(RepositoryNode source)
-        {
-            if (source == null || !source.IsSource)
-                return;
-
-            foreach (var one in Pages)
-            {
-                if (one.Data is RepositoryFolderPage existing && ReferenceEquals(existing.Source, source))
-                {
-                    ActivePage = one;
-                    return;
-                }
-            }
-
-            var vm = new RepositoryFolderPage(source);
-            var page = new LauncherPage(source, vm);
-            Pages.Add(page);
-            ActivePage = page;
-        }
-
         public void OpenRepositoryInTab(string repo, LauncherPage page)
         {
             var normalizedPath = repo.Replace('\\', '/').TrimEnd('/');

@@ -282,15 +282,18 @@ namespace SourceGit.ViewModels
                 return;
 
             var normalized = Batch.BatchRequest.Normalize(entry.LocalPath);
-
-            // The tree is keyed by path across the whole document, so a repository that is
-            // already managed elsewhere is left where it is instead of being duplicated here.
-            if (Preferences.Instance.FindNode(normalized) != null)
-                return;
-
             var parent = this;
             for (var i = 0; i < segments.Length - 1; i++)
                 parent = FindOrCreateChildFolder(parent, segments[i]);
+
+            // Only skip when THIS source already shows it: the same repository may legitimately
+            // also live elsewhere in the tree (inside a group, say), and the folder view must
+            // still show what the folder contains.
+            foreach (var child in parent.SubNodes)
+            {
+                if (child.IsRepository && string.Equals(child.Id, normalized, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
 
             Preferences.Instance.AddNode(new RepositoryNode()
             {

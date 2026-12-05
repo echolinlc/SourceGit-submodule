@@ -96,7 +96,7 @@ namespace SourceGit.ViewModels
                         var source = await RegisterFolderSourceAsync(_repoPath);
                         if (source != null)
                         {
-                            App.GetLauncher().OpenFolderInTab(source);
+                            Welcome.Instance.Refresh();
                             return true;
                         }
                     }
@@ -150,10 +150,7 @@ namespace SourceGit.ViewModels
 
             var existing = Preferences.Instance.FindNode(normalized);
             if (existing is { IsSource: true })
-            {
-                await existing.RefreshSourceAsync();
                 return existing;
-            }
 
             var source = new RepositoryNode()
             {

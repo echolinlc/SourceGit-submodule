@@ -29,8 +29,7 @@
       <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:SourceEntryOption">
-            <CheckBox Margin="0,1" Content="{Binding Display, Mode=OneWay}"
-                      IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+            <TextBlock Margin="4,2" TextTrimming="CharacterEllipsis" Text="{Binding Display, Mode=OneWay}"/>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
