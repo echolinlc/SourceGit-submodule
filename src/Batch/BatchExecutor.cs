@@ -140,6 +140,23 @@ namespace SourceGit.Batch
 
             var subItems = allSubItems.Where(i => i.Status == BatchItemStatus.Ready).ToList();
 
+            // A layer that is unchanged but ABSENT on disk still has to be materialised. Moving
+            // its container to a commit that brings the layer in leaves that working copy
+            // uninitialised, which is exactly the case 递归更新 has to cover: the gitlink needs
+            // no rewrite, yet the code the user asked to see is not there.
+            if (request.CheckoutMode == BatchCheckoutMode.Checkout)
+            {
+                foreach (var item in allSubItems)
+                {
+                    if (item.Status != BatchItemStatus.NoChange)
+                        continue;
+
+                    var dir = BatchRequest.CombinePath(item.RepoPath, item.SubmodulePath);
+                    if (!Directory.Exists(Path.Combine(dir, ".git")))
+                        subItems.Add(item);
+                }
+            }
+
             // A nested layer can only be reached once its container exists on disk.
             await EnsureNestedContainersAsync(allSubItems, cancellationToken).ConfigureAwait(false);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 using Avalonia.Collections;
@@ -56,6 +57,15 @@ namespace SourceGit.ViewModels
             var repos = ActiveWorkspace.Repositories.ToArray();
             foreach (var repo in repos)
                 OpenRepositoryInTab(repo, null);
+
+            // Folder sources are part of the workspace too, but they are not repositories,
+            // so the loop above never restores them. Do it here, still before the active
+            // page is picked, so a folder page survives a restart like a repository page does.
+            foreach (var source in CollectSourceNodes(Preferences.Instance.RepositoryNodes))
+            {
+                if (FindFirstRepository(source) != null)
+                    OpenSourceInTab(source);
+            }
 
             _ignoreIndexChange = false;
 
@@ -314,6 +324,25 @@ namespace SourceGit.ViewModels
             // Attach the folder tree to the page that was just opened (or reused).
             if (_activePage?.Data is Repository repo)
                 repo.FolderSource = folder;
+        }
+
+        /// <summary>
+        /// Source nodes (local folders, remote projects) of a workspace. A source's own children
+        /// are the repositories it was scanned into, not further sources, so recursion stops there.
+        /// </summary>
+        private static IEnumerable<RepositoryNode> CollectSourceNodes(IEnumerable<RepositoryNode> nodes)
+        {
+            foreach (var node in nodes)
+            {
+                if (node.IsSource)
+                {
+                    yield return node;
+                    continue;
+                }
+
+                foreach (var nested in CollectSourceNodes(node.SubNodes))
+                    yield return nested;
+            }
         }
 
         private static RepositoryNode FindFirstRepository(RepositoryNode node)
