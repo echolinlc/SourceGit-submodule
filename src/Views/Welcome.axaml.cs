@@ -368,17 +368,24 @@ namespace SourceGit.Views
             };
 
             var paths = SourceRepositoryPaths(node);
+            var uncloned = UnclonedEntries(node);
             var batchSource = new MenuItem();
             batchSource.Header = $"批量操作（该来源下 {paths.Count} 个）";
             batchSource.Icon = this.CreateMenuIcon("Icons.Repositories");
             batchSource.IsEnabled = paths.Count > 0;
             batchSource.Click += (_, e) =>
             {
+                if (uncloned.Count > 0)
+                {
+                    Models.Notification.Send(null,
+                        $"该来源下还有 {uncloned.Count} 个仓库未克隆，本次只会处理已在本地的 {paths.Count} 个。",
+                        true);
+                }
+
                 ShowBatchSelection(paths);
                 e.Handled = true;
             };
 
-            var uncloned = UnclonedEntries(node);
             var cloneAll = new MenuItem();
             cloneAll.Header = $"克隆全部未克隆项（{uncloned.Count}）";
             cloneAll.Icon = this.CreateMenuIcon("Icons.Clone");
