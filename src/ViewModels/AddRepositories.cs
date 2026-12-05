@@ -276,6 +276,10 @@ namespace SourceGit.ViewModels
                 await source.RefreshSourceAsync();
 
                 Welcome.Instance.Refresh();
+
+                // Just like opening a repository: the source gets its own tab.
+                App.GetLauncher().OpenSourceInTab(source);
+
                 Models.Notification.Send(null, $"已添加来源「{source.Name}」，包含 {Entries.Count} 个仓库。");
                 return true;
             }

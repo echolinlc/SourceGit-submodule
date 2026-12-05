@@ -282,6 +282,30 @@ namespace SourceGit.ViewModels
             GC.Collect();
         }
 
+        /// <summary>
+        /// Opens a source (folder or remote project) in its own tab, exactly the way a
+        /// repository gets one: an already-open source is focused instead of duplicated.
+        /// </summary>
+        public void OpenSourceInTab(RepositoryNode source)
+        {
+            if (source == null || !source.IsSource)
+                return;
+
+            foreach (var one in Pages)
+            {
+                if (one.Data is SourcePage existing && ReferenceEquals(existing.Source, source))
+                {
+                    ActivePage = one;
+                    return;
+                }
+            }
+
+            var vm = new SourcePage(source);
+            var page = new LauncherPage(source, vm);
+            Pages.Add(page);
+            ActivePage = page;
+        }
+
         public void OpenRepositoryInTab(string repo, LauncherPage page)
         {
             var normalizedPath = repo.Replace('\\', '/').TrimEnd('/');

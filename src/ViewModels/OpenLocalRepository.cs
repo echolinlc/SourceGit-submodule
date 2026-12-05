@@ -97,8 +97,10 @@ namespace SourceGit.ViewModels
                         if (source != null)
                         {
                             Welcome.Instance.Refresh();
+                            App.GetLauncher().OpenSourceInTab(source);
+
                             Models.Notification.Send(null,
-                                $"「{source.Name}」是一个包含 {found.Count} 个仓库的文件夹，已在仓库列表里展开。");
+                                $"「{source.Name}」是一个包含 {found.Count} 个仓库的文件夹，已打开。");
                             return true;
                         }
                     }
