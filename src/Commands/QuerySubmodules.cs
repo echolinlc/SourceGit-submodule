@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -14,9 +15,23 @@ namespace SourceGit.Commands
         private static partial Regex REG_FORMAT_DIRTY();
         [GeneratedRegex(@"^submodule\.(\S*)\.(\w+)=(.*)$")]
         private static partial Regex REG_FORMAT_MODULE_INFO();
+        [GeneratedRegex(@"^(\d+)\s+([0-9a-f]+)\s+(\d+)\t(.+)$")]
+        private static partial Regex REG_FORMAT_LSFILES();
+
+        /// <summary>How deep nested submodules are read. Anything deeper is left for a later look.</summary>
+        private const int MAX_DEPTH = 3;
 
         public QuerySubmodules(string repo)
+            : this(repo, string.Empty, 1)
         {
+        }
+
+        private QuerySubmodules(string repo, string parentPath, int depth)
+        {
+            _repo = repo;
+            _parentPath = parentPath;
+            _depth = depth;
+
             WorkingDirectory = repo;
             Context = repo;
             Args = "submodule status";
@@ -39,6 +54,9 @@ namespace SourceGit.Commands
                     var sha = match.Groups[2].Value;
                     var path = match.Groups[3].Value;
 
+                    // `submodule status` prints what the working tree holds, and what the index
+                    // records when there is no working tree at all. `ls-files -s` below settles
+                    // the locked side, so this value is only trusted for a checked-out one.
                     var module = new Models.Submodule() { Path = path, SHA = sha };
                     switch (stat[0])
                     {
@@ -118,6 +136,9 @@ namespace SourceGit.Commands
                         }
                     }
                 }
+
+                await ReadLockedShasAsync(submodules, map).ConfigureAwait(false);
+                await ResolveVersions(submodules).ConfigureAwait(false);
             }
 
             if (needCheckLocalChanges)
@@ -147,8 +168,157 @@ namespace SourceGit.Commands
                 }
             }
 
+            // Turn every entry into the path the top-level repository sees, and remember who
+            // owns whom so the tree can nest them. This happens BEFORE recursion, because the
+            // child query is handed the parent's full path as its own prefix.
+            var own = submodules.Count;
+            var relatives = new List<string>(own);
+            foreach (var m in submodules)
+                relatives.Add(m.Path);
+
+            for (var i = 0; i < own; i++)
+            {
+                var m = submodules[i];
+                m.ParentPath = _parentPath;
+                m.Depth = _depth;
+                m.Path = _parentPath.Length == 0 ? relatives[i] : $"{_parentPath}/{relatives[i]}";
+            }
+
+            // Nested submodules. Their repositories are only readable once they exist on disk,
+            // so an uninitialised layer is reported as one that cannot be expanded rather than
+            // silently dropped.
+            if (_depth < MAX_DEPTH)
+            {
+                for (var i = 0; i < own; i++)
+                {
+                    var m = submodules[i];
+                    var sub = System.IO.Path.Combine(_repo, relatives[i]);
+                    var gitEntry = System.IO.Path.Combine(sub, ".git");
+                    if (!Directory.Exists(sub) || (!Directory.Exists(gitEntry) && !File.Exists(gitEntry)))
+                    {
+                        m.CannotExpandReason = "未检出，无法展开它的下层";
+                        continue;
+                    }
+
+                    var child = new QuerySubmodules(sub, m.Path, _depth + 1);
+                    var nested = await child.GetResultAsync().ConfigureAwait(false);
+                    if (nested.Count > 0)
+                        submodules.AddRange(nested);
+                }
+            }
+
             return submodules;
         }
+
+        /// <summary>
+        /// The commit each submodule is pinned to, straight from the repository index. That is
+        /// the locked version, and it is available even when the submodule is not checked out.
+        /// </summary>
+        private async Task ReadLockedShasAsync(List<Models.Submodule> submodules, Dictionary<string, Models.Submodule> map)
+        {
+            var builder = new StringBuilder();
+            foreach (var m in submodules)
+                builder.Append(m.Path.Quoted()).Append(' ');
+
+            Args = $"--no-optional-locks ls-files -s -- {builder}";
+            var rs = await ReadToEndAsync().ConfigureAwait(false);
+            if (!rs.IsSuccess)
+                return;
+
+            var lines = rs.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            foreach (var line in lines)
+            {
+                var match = REG_FORMAT_LSFILES().Match(line);
+                if (!match.Success)
+                    continue;
+
+                var mode = match.Groups[1].Value;
+                if (mode != "160000")
+                    continue;
+
+                var sha = match.Groups[2].Value;
+                var relative = match.Groups[4].Value.Trim();
+                if (!map.TryGetValue(relative, out var m))
+                    continue;
+
+                m.LockedSHA = sha;
+                m.CheckedOutSHA = m.Status == Models.SubmoduleStatus.NotInited ? string.Empty : m.SHA;
+            }
+        }
+
+        /// <summary>
+        /// Names each commit by a tag when one points at it, and by a short SHA otherwise. Tags
+        /// are read from the LOCAL repository only: no network, so the tree stays instant.
+        /// </summary>
+        private async Task ResolveVersions(List<Models.Submodule> submodules)
+        {
+            foreach (var m in submodules)
+            {
+                var tags = await ReadOwnTagsAsync(m.Path).ConfigureAwait(false);
+                m.LockedVersion = NameOf(m.LockedSHA, tags);
+                m.CheckedOutVersion = NameOf(m.CheckedOutSHA, tags);
+            }
+        }
+
+        /// <summary>
+        /// The tags of the submodule's OWN repository. A tag lives where its commit lives, so
+        /// the parent's tags cannot name a submodule's commit: `b-v1.0.0` sits in child-b,
+        /// not in the repository that merely records its gitlink. Reading the parent's tags
+        /// here made every submodule look like a commit with no tag at all.
+        /// </summary>
+        private async Task<Dictionary<string, List<string>>> ReadOwnTagsAsync(string relativePath)
+        {
+            var tagBySha = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+            var sub = System.IO.Path.Combine(_repo, relativePath);
+            if (!Directory.Exists(sub))
+                return tagBySha;
+
+            var saved = WorkingDirectory;
+            WorkingDirectory = sub;
+
+            Args = "for-each-ref --format=%(refname:short)%09%(objectname)%09%(*objectname) refs/tags";
+            var rs = await ReadToEndAsync().ConfigureAwait(false);
+
+            WorkingDirectory = saved;
+
+            if (!rs.IsSuccess)
+                return tagBySha;
+
+            var lines = rs.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            foreach (var line in lines)
+            {
+                var parts = line.Split('\t');
+                if (parts.Length < 2)
+                    continue;
+
+                // An annotated tag names its own object; the peeled commit is the third field.
+                var sha = parts.Length > 2 && parts[2].Length > 0 ? parts[2].Trim() : parts[1].Trim();
+                if (sha.Length == 0)
+                    continue;
+
+                if (!tagBySha.TryGetValue(sha, out var list))
+                {
+                    list = [];
+                    tagBySha.Add(sha, list);
+                }
+
+                list.Add(parts[0].Trim());
+            }
+
+            return tagBySha;
+        }
+
+        private static string NameOf(string sha, Dictionary<string, List<string>> tagBySha)
+        {
+            if (string.IsNullOrEmpty(sha))
+                return string.Empty;
+
+            return tagBySha.TryGetValue(sha, out var list) && list.Count > 0
+                ? Models.Submodule.PickTag(list)
+                : Models.Submodule.Short(sha);
+        }
+
 
         private class ModuleInfo
         {
@@ -157,5 +327,9 @@ namespace SourceGit.Commands
             public string Name { get; set; } = string.Empty;
             public string Branch { get; set; } = "HEAD";
         }
+
+        private readonly string _repo;
+        private readonly string _parentPath;
+        private readonly int _depth;
     }
 }

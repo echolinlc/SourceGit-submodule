@@ -106,7 +106,7 @@
                     ContextRequested="OnItemContextRequested"
                     ToolTip.Tip="{Binding Module}"
                     ToolTip.Placement="Right">
-              <Grid ColumnDefinitions="16,18,*,24"
+              <Grid ColumnDefinitions="16,18,*,Auto,20"
                     Margin="{Binding Depth, Converter={x:Static c:IntConverters.ToTreeMargin}}"
                     VerticalAlignment="Center">
                 <v:SubmoduleTreeNodeToggleButton Grid.Column="0"
@@ -126,11 +126,42 @@
                   <Run Text="{Binding ChildCounter}" Foreground="{DynamicResource Brush.FG2}"/>
                 </TextBlock>
 
-                <Path Grid.Column="3"
-                      Width="8" Height="8"
+                <!-- A tag is a version name, a commit without one is just a hash. Colouring
+                     them differently is what keeps v1.2.0 from reading like 1a2b3c4. -->
+                <TextBlock Grid.Column="3"
+                           Margin="6,0,0,0"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding VersionText, Mode=OneWay}"
+                           ToolTip.Tip="{Binding VersionText, Mode=OneWay}"
+                           IsVisible="{Binding ShowVersionAsTag}"/>
+
+                <TextBlock Grid.Column="3"
+                           Margin="6,0,0,0"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding VersionText, Mode=OneWay}"
+                           ToolTip.Tip="{Binding VersionText, Mode=OneWay}"
+                           Foreground="{DynamicResource Brush.FG2}"
+                           IsVisible="{Binding ShowVersionAsHash}"/>
+
+                <!-- Amber: the working tree drifted from the commit the parent records. -->
+                <Path Grid.Column="4"
+                      Width="10" Height="10"
                       Fill="Goldenrod"
-                      Data="{StaticResource Icons.Modified}"
-                      IsVisible="{Binding IsDirty}"/>
+                      Data="{StaticResource Icons.Error}"
+                      IsVisible="{Binding HasVersionMismatch}"
+                      ToolTip.Tip="当前检出的提交与父仓库记录的锁定版本不一致"/>
+
+                <!-- Red: a conflict needs a human, so it must not look like the amber drift. -->
+                <Path Grid.Column="4"
+                      Width="10" Height="10"
+                      Fill="IndianRed"
+                      Data="{StaticResource Icons.Conflict}"
+                      IsVisible="{Binding IsUnmerged}"
+                      ToolTip.Tip="子模块内有合并冲突，需要人工处理"/>
               </Grid>
             </Border>
           </DataTemplate>

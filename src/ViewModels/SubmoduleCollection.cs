@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 
 using Avalonia.Collections;
 
@@ -16,7 +17,7 @@ namespace SourceGit.ViewModels
 
         public bool IsFolder
         {
-            get => Module == null;
+            get => Module == null || Children.Count > 0;
         }
 
         public bool IsExpanded
@@ -29,6 +30,33 @@ namespace SourceGit.ViewModels
         {
             get => Counter > 0 ? $"({Counter})" : string.Empty;
         }
+
+        /// <summary>Tag name when one points at the commit, otherwise a short SHA or 锁定/当前.</summary>
+        public string VersionText => Module?.DisplayVersion ?? string.Empty;
+
+        /// <summary>True when the version text leads with a tag name rather than a bare SHA.</summary>
+        public bool IsVersionTag => Module?.VersionIsTag ?? false;
+
+        /// <summary>True when the checked-out commit differs from the one the parent records.</summary>
+        public bool HasVersionMismatch => Module?.VersionMismatch ?? false;
+
+        /// <summary>Why this submodule's own layers cannot be listed, when they cannot.</summary>
+        public bool HasCannotExpandReason => !string.IsNullOrEmpty(Module?.CannotExpandReason);
+
+        /// <summary>A merge conflict inside the submodule: red, not the amber of a drift.</summary>
+        public bool IsUnmerged => Module?.Status == Models.SubmoduleStatus.Unmerged;
+
+        /// <summary>Local uncommitted changes inside the submodule.</summary>
+        public bool LocallyModified => Module?.Status == Models.SubmoduleStatus.Modified;
+
+        /// <summary>True when there is a version to show at all.</summary>
+        public bool HasVersion => !string.IsNullOrEmpty(VersionText);
+
+        /// <summary>A version that came from a tag reads as a name.</summary>
+        public bool ShowVersionAsTag => HasVersion && IsVersionTag;
+
+        /// <summary>A version that is only a commit reads as a hash.</summary>
+        public bool ShowVersionAsHash => HasVersion && !IsVersionTag;
 
         public bool IsDirty
         {
@@ -55,13 +83,28 @@ namespace SourceGit.ViewModels
         {
             var nodes = new List<SubmoduleTreeNode>();
             var folders = new Dictionary<string, SubmoduleTreeNode>();
+            var byPath = new Dictionary<string, SubmoduleTreeNode>(StringComparer.Ordinal);
 
             foreach (var module in submodules)
             {
+                // A nested submodule says which submodule owns it, so it hangs there directly
+                // instead of being split back out of its path. That is what makes a
+                // submodule's own submodules appear underneath it.
+                if (module.ParentPath.Length > 0 && byPath.TryGetValue(module.ParentPath, out var owner))
+                {
+                    var nested = new SubmoduleTreeNode(module, owner.Depth + 1);
+                    owner.Children.Add(nested);
+                    owner.Counter++;
+                    byPath[module.Path] = nested;
+                    continue;
+                }
+
                 var sepIdx = module.Path.IndexOf('/');
                 if (sepIdx == -1)
                 {
-                    nodes.Add(new SubmoduleTreeNode(module, 0));
+                    var leaf = new SubmoduleTreeNode(module, 0);
+                    nodes.Add(leaf);
+                    byPath[module.Path] = leaf;
                 }
                 else
                 {
@@ -94,7 +137,9 @@ namespace SourceGit.ViewModels
                         sepIdx = module.Path.IndexOf('/', sepIdx + 1);
                     }
 
-                    lastFolder?.Children.Add(new SubmoduleTreeNode(module, depth));
+                    var nestedLeaf = new SubmoduleTreeNode(module, depth);
+                    lastFolder?.Children.Add(nestedLeaf);
+                    byPath[module.Path] = nestedLeaf;
                 }
             }
 
