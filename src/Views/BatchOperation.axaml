@@ -221,6 +221,31 @@
               Content="生成预览（不修改任何仓库）"
               Click="OnAnalyze"/>
 
+      <!-- A deeper layer can only be re-locked by committing INSIDE the submodule that
+           contains it. That commit is not a release of that submodule, so say so loudly. -->
+      <Border CornerRadius="6" Padding="10,8" Margin="0,10,0,0"
+              Background="{DynamicResource Brush.Contents}"
+              BorderThickness="1" BorderBrush="DarkOrange"
+              IsVisible="{Binding HasReLockedWarning}">
+        <StackPanel Orientation="Vertical" Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Width="12" Height="12" VerticalAlignment="Center"
+                  Fill="DarkOrange" Data="{StaticResource Icons.Error}"/>
+            <TextBlock Classes="bold" Foreground="DarkOrange"
+                       Text="本次会重新锁定「子模块的子模块」"/>
+          </StackPanel>
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="这些提交会创建在子模块【内部】，并推送到它自己远端的 sourcegit-batch-lock 分支。子模块自己的发布版本（tag）不会自动更新，请确认这是你想要的。"/>
+          <ItemsControl ItemsSource="{Binding ReLockedLayers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock FontSize="11" TextWrapping="Wrap" Text="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <!-- Preview -->
       <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding HasPreview}" Margin="0,10,0,0">
         <TextBlock Classes="bold" Text="分析预览"/>

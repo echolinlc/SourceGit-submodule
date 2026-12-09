@@ -485,6 +485,15 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _parentRevision, value);
         }
 
+        /// <summary>
+        /// Layers that will be re-locked, one line each. A deeper layer can only be moved by
+        /// creating a commit INSIDE the submodule that contains it, and that commit is not a
+        /// release of that submodule -- so it is called out rather than done quietly.
+        /// </summary>
+        public ObservableCollection<string> ReLockedLayers { get; } = [];
+
+        public bool HasReLockedWarning => ReLockedLayers.Count > 0;
+
         public bool HasPreview => Preview.Count > 0;
 
         public string PreviewSummary
@@ -682,6 +691,17 @@ namespace SourceGit.ViewModels
                     });
                 }
 
+                ReLockedLayers.Clear();
+                foreach (var item in plan.Items)
+                {
+                    if (item.Status != BatchItemStatus.Ready || item.Depth < 2)
+                        continue;
+
+                    ReLockedLayers.Add($"{item.SubmodulePath}   {VersionText(item)}");
+                }
+
+                OnPropertyChanged(nameof(HasReLockedWarning));
+
                 foreach (var tagPlan in plan.TagPlans)
                 {
                     var chosen = tagPlan.ResolvedTag;
@@ -846,10 +866,29 @@ namespace SourceGit.ViewModels
                 foreach (var target in targets)
                 {
                     ProgressDescription = $"推送 {target.RepoName} …";
-
                     if (string.IsNullOrEmpty(target.Branch) || target.Branch == "(detached)")
                     {
-                        Results.Add($"✗ {target.RepoName}: detached HEAD，请手动推送");
+                        // A lock commit made INSIDE a submodule sits on a detached HEAD, because
+                        // the run had to move that submodule to a specific revision first. It
+                        // still has to reach a ref on its own remote: the parent records this
+                        // commit as the submodule gitlink, and a gitlink pointing at a commit
+                        // nobody else can fetch breaks every clone of the parent.
+                        var published = "refs/heads/sourcegit-batch-lock";
+                        var prs = await git.RunAsync(
+                            target.ContainerPath,
+                            $"push --no-verify --force origin HEAD:{published}",
+                            CancellationToken.None);
+
+                        if (prs.Ok)
+                        {
+                            Results.Add($"↑ 已推送 {target.RepoName} 内层提交到 {published} {Short(target.Sha)}");
+                            target.IsSelected = false;
+                        }
+                        else
+                        {
+                            Results.Add($"✗ 内层提交推送失败 {target.RepoName}: {prs.Error}");
+                        }
+
                         continue;
                     }
 

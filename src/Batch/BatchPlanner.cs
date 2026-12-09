@@ -358,7 +358,6 @@ namespace SourceGit.Batch
                     ContainerPath = container,
                     CurrentSha = sub.CurrentSha,
                 };
-
                 var effectiveTarget = target;
                 var rev = ResolveSubmoduleRev(request, repo, sub, pattern, target);
 
