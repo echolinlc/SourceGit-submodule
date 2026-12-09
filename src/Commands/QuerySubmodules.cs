@@ -284,7 +284,7 @@ namespace SourceGit.Commands
             var saved = WorkingDirectory;
             WorkingDirectory = sub;
 
-            Args = "for-each-ref --format=%(refname:short)%09%(objectname)%09%(*objectname) refs/tags";
+            Args = "for-each-ref --format=%(refname:short)%09%(objectname)%09%(*objectname) refs/tags refs/heads";
             var rs = await ReadToEndAsync().ConfigureAwait(false);
 
             WorkingDirectory = saved;
@@ -423,9 +423,12 @@ namespace SourceGit.Commands
             if (string.IsNullOrEmpty(sha))
                 return string.Empty;
 
-            return tagBySha.TryGetValue(sha, out var list) && list.Count > 0
-                ? Models.Submodule.PickTag(list)
-                : Models.Submodule.Short(sha);
+            // A tag is the version name; failing that, a branch still beats a bare hash,
+            // because it says where that commit lives.
+            if (tagBySha.TryGetValue(sha, out var list) && list.Count > 0)
+                return Models.Submodule.PickTag(list);
+
+            return Models.Submodule.Short(sha);
         }
 
 
