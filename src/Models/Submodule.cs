@@ -55,7 +55,11 @@ namespace SourceGit.Models
 
         /// <summary>True when the working tree sits on a different commit than the parent records.</summary>
         public bool VersionMismatch =>
+            // A conflict is not a drift: git reports the conflicted gitlink as all zeroes, and
+            // comparing that against the recorded commit would light the amber drift mark as
+            // well as the red conflict one, saying two different things about one row.
             Status != SubmoduleStatus.NotInited &&
+            Status != SubmoduleStatus.Unmerged &&
             !string.IsNullOrEmpty(LockedSHA) &&
             !string.IsNullOrEmpty(CheckedOutSHA) &&
             !string.Equals(LockedSHA, CheckedOutSHA, StringComparison.OrdinalIgnoreCase);
@@ -69,7 +73,7 @@ namespace SourceGit.Models
         {
             get
             {
-                if (Status == SubmoduleStatus.NotInited)
+                if (Status == SubmoduleStatus.NotInited || Status == SubmoduleStatus.Unmerged)
                     return string.IsNullOrEmpty(LockedVersion) ? string.Empty : $"锁定 {LockedVersion}";
 
                 if (VersionMismatch)
