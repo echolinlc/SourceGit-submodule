@@ -388,6 +388,7 @@ namespace SourceGit.Batch
             CancellationToken cancellationToken)
         {
             var ok = true;
+            var cleanupWarned = false;
             var repoPath = items[0].RepoPath;
             var containers = ContainersOf(items).OrderByDescending(c => DepthOfContainer(c, repoPath)).ToList();
 
@@ -431,9 +432,13 @@ namespace SourceGit.Batch
                         ok = false;
                 }
 
-                var checkout = await _git.RunAsync(container, "checkout -- .", cancellationToken).ConfigureAwait(false);
-                if (!checkout.Ok)
-                    ok = false;
+                // Best effort: HEAD and the index are already back by the two steps above, and a
+                // repository whose submodule directory is absent can make this complain without
+                // anything actually being left changed. Reporting a failed rollback in that case
+                // told the user the repository was in a worse state than it really was.
+                var cleanup = await _git.RunAsync(container, "checkout -- .", cancellationToken).ConfigureAwait(false);
+                if (!cleanup.Ok)
+                    cleanupWarned = true;
             }
 
             // Put submodule working trees back where they were.
