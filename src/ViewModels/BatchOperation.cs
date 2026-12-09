@@ -830,6 +830,19 @@ namespace SourceGit.ViewModels
             try
             {
                 var git = CreateRunner();
+                // Tags the run created are as much a result as the commits are. Pushing only
+                // the branch left them on this machine alone, which reads as "tagged" while
+                // nobody else can see the tag at all.
+                var tagsByRepo = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                if (_report != null)
+                {
+                    foreach (var r in _report.Results)
+                    {
+                        if (r.Tags.Count > 0)
+                            tagsByRepo[Batch.BatchRequest.Normalize(r.RepoPath)] = r.Tags;
+                    }
+                }
+
                 foreach (var target in targets)
                 {
                     ProgressDescription = $"推送 {target.RepoName} …";
@@ -849,6 +862,22 @@ namespace SourceGit.ViewModels
                     {
                         Results.Add($"↑ 已推送 {target.RepoName} [{target.Branch}] {Short(target.Sha)}");
                         target.IsSelected = false;
+
+                        var key = Batch.BatchRequest.Normalize(target.ContainerPath);
+                        if (tagsByRepo.TryGetValue(key, out var tags))
+                        {
+                            foreach (var tag in tags)
+                            {
+                                var trs = await git.RunAsync(
+                                    target.ContainerPath,
+                                    $"push --no-verify origin {GitArgs.Q(tag)}",
+                                    CancellationToken.None);
+
+                                Results.Add(trs.Ok ? $"↑ 已推送 tag {tag}" : $"✗ tag 推送失败 {tag}: {trs.Error}");
+                            }
+
+                            tagsByRepo.Remove(key);
+                        }
                     }
                     else
                     {
