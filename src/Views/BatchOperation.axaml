@@ -101,7 +101,7 @@
           <ItemsControl ItemsSource="{Binding Names}" IsVisible="{Binding IsByNameMode}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:BatchNameOption">
-                <Grid ColumnDefinitions="120,300,*" Margin="0,2">
+                <Grid ColumnDefinitions="120,300,*" RowDefinitions="Auto,Auto" Margin="0,2">
                   <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}"/>
                   <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
                             IsEnabled="{Binding IsSelected, Mode=OneWay}"
@@ -109,8 +109,8 @@
                             PlaceholderText="{Binding Placeholder, Mode=OneWay}"
                             ItemsSource="{Binding Choices}"
                             Text="{Binding Revision, Mode=TwoWay}"/>
-                  <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11"
-                             TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.FG2}"
+                  <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,2,0,0"
+                             FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
                              Text="{Binding Where, Mode=OneWay}"/>
                 </Grid>
               </DataTemplate>

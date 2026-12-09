@@ -104,7 +104,7 @@
                     Background="Transparent"
                     DoubleTapped="OnItemDoubleTapped"
                     ContextRequested="OnItemContextRequested"
-                    ToolTip.Tip="{Binding Module}"
+                    ToolTip.Tip="{Binding Summary}"
                     ToolTip.Placement="Right">
               <Grid ColumnDefinitions="16,18,*,Auto,20"
                     Margin="{Binding Depth, Converter={x:Static c:IntConverters.ToTreeMargin}}"

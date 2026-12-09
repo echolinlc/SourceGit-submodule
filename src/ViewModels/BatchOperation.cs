@@ -522,12 +522,22 @@ namespace SourceGit.ViewModels
             foreach (var path in Repositories)
                 RepositoryRows.Add(new BatchRepoRow { Path = path, Name = Path.GetFileName(path) });
             ProgressDescription = "读取仓库…";
+
+            // Set here rather than in LoadAsync: the shell lays the popup out before the
+            // load finishes, and a width applied afterwards never reached it.
+            PreferredWidth = 860;
         }
 
         /// <summary>Reads every selected repository and aggregates the submodule names.</summary>
+        public BatchOperation() : this([])
+        {
+            // Set at construction so the shell sizes the popup on its first layout,
+            // instead of resizing after the load finished.
+            PreferredWidth = 860;
+        }
+
         public async Task LoadAsync()
         {
-            PreferredWidth = 860;
             if (_loaded || Repositories.Count == 0)
                 return;
 
@@ -613,7 +623,7 @@ namespace SourceGit.ViewModels
                 ProgressDescription = "读取各目标的版本列表 …";
                 foreach (var snapshot in _snapshots)
                 {
-                    var parentRaw = await SafeRefsAsync(probe, snapshot.UpstreamUrl);
+                    var parentRaw = await SafeRefsAsync(probe, ResolveRemoteUrl(snapshot.UpstreamUrl, snapshot.UpstreamUrl));
                     _refsByItem[BatchRequest.IdentityKey(snapshot.Path, string.Empty)] = parentRaw;
                     var parentRefs = BuildChoices(parentRaw);
                     ParentChoices ??= parentRefs;
@@ -626,7 +636,7 @@ namespace SourceGit.ViewModels
 
                     foreach (var sub in snapshot.Submodules)
                     {
-                        var subRefs = await SafeRefsAsync(probe, sub.Url);
+                        var subRefs = await SafeRefsAsync(probe, ResolveRemoteUrl(sub.Url, snapshot.UpstreamUrl));
                         _refsByItem[BatchRequest.IdentityKey(snapshot.Path, sub.Path)] = subRefs;
                         var choices = BuildChoices(subRefs);
 
@@ -1059,6 +1069,52 @@ namespace SourceGit.ViewModels
                 list.Add(TagPrefix + t);
 
             return list;
+        }
+
+        /// <summary>
+        /// <summary>
+        /// Resolves a `.gitmodules` URL the way git does. `../child-b.git` is relative to
+        /// the repository own origin, NOT to whatever directory the process happens to sit
+        /// in. Probing it unresolved returned nothing, so the version dropdown offered no
+        /// branches and no tags -- only 最新 -- for every submodule of a project that
+        /// uses relative URLs.
+        /// </summary>
+        private static string ResolveRemoteUrl(string url, string origin)
+        {
+            if (string.IsNullOrEmpty(url))
+                return string.Empty;
+
+            if (!url.StartsWith("./", StringComparison.Ordinal) && !url.StartsWith("../", StringComparison.Ordinal))
+                return url;
+
+            if (string.IsNullOrEmpty(origin))
+                return string.Empty;
+
+            var cut = origin.LastIndexOf('/');
+            if (cut <= 0)
+                return string.Empty;
+
+            var dir = origin.Substring(0, cut);
+            foreach (var part in url.Split('/'))
+            {
+                if (part.Length == 0 || part == ".")
+                    continue;
+
+                if (part == "..")
+                {
+                    var at = dir.LastIndexOf('/');
+                    if (at <= 0)
+                        return string.Empty;
+
+                    dir = dir.Substring(0, at);
+                }
+                else
+                {
+                    dir = $"{dir}/{part}";
+                }
+            }
+
+            return dir;
         }
 
         private static async Task<IReadOnlyList<Batch.RemoteRef>> SafeRefsAsync(Batch.IBatchProbe probe, string url)

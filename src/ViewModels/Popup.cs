@@ -21,7 +21,13 @@ namespace SourceGit.ViewModels
         /// How wide this popup wants to be. The shell defaults to 560; a page with tables or
         /// side-by-side columns can ask for more instead of having its content squeezed.
         /// </summary>
-        public double PreferredWidth { get; protected set; } = 560;
+        public double PreferredWidth
+        {
+            get => _preferredWidth;
+            protected set => SetProperty(ref _preferredWidth, value);
+        }
+
+        private double _preferredWidth = 560;
 
         public bool InProgress
         {

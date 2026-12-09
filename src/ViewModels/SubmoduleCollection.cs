@@ -40,6 +40,37 @@ namespace SourceGit.ViewModels
         /// <summary>True when the checked-out commit differs from the one the parent records.</summary>
         public bool HasVersionMismatch => Module?.VersionMismatch ?? false;
 
+        /// <summary>
+        /// What the row tooltip says. It leads with the VERSION, because a tag is the thing a
+        /// reader wants and a bare SHA is not: a tooltip that only repeated the path told them
+        /// nothing they could not already see.
+        /// </summary>
+        public string Summary
+        {
+            get
+            {
+                if (Module == null)
+                    return FullPath;
+
+                var lines = new List<string> { Module.Path, $"版本：{VersionText}" };
+
+                if (Module.VersionMismatch)
+                    lines.Add($"锁定：{Module.LockedVersion}");
+                else if (Module.Status == Models.SubmoduleStatus.NotInited)
+                    lines.Add($"锁定：{Module.LockedVersion}");
+                else
+                    lines.Add($"当前：{Module.CheckedOutVersion}");
+
+                if (!string.IsNullOrEmpty(Module.URL))
+                    lines.Add($"URL：{Module.URL}");
+
+                if (HasCannotExpandReason)
+                    lines.Add(Module.CannotExpandReason);
+
+                return string.Join("\n", lines);
+            }
+        }
+
         /// <summary>Why this submodule's own layers cannot be listed, when they cannot.</summary>
         public bool HasCannotExpandReason => !string.IsNullOrEmpty(Module?.CannotExpandReason);
 
