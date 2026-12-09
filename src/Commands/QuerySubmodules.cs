@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SourceGit.Commands
@@ -139,6 +140,12 @@ namespace SourceGit.Commands
 
                 await ReadLockedShasAsync(submodules, map).ConfigureAwait(false);
                 await ResolveVersions(submodules).ConfigureAwait(false);
+
+                // A submodule whose own repository is not on disk yet has no local tags, so its
+                // locked commit is still a bare SHA. Its tags exist on its remote, and asking is
+                // the only way to name it. Terminal prompts are disabled by the runner and a
+                // deadline is imposed, because a tree that hangs is worse than one showing a SHA.
+                await ResolveLockedVersionsRemotelyAsync(submodules).ConfigureAwait(false);
             }
 
             if (needCheckLocalChanges)
@@ -307,6 +314,108 @@ namespace SourceGit.Commands
             }
 
             return tagBySha;
+        }
+
+        /// <summary>
+        /// Names the locked commit of a submodule that is not on disk, by asking its remote for
+        /// the tags. Only entries still showing a bare SHA are asked about, and any failure --
+        /// offline, unauthorized, too slow -- leaves the SHA in place, which is still correct.
+        /// </summary>
+        private async Task ResolveLockedVersionsRemotelyAsync(List<Models.Submodule> submodules)
+        {
+            foreach (var m in submodules)
+            {
+                if (string.IsNullOrEmpty(m.LockedSHA) || Models.Submodule.IsTagName(m.LockedVersion))
+                    continue;
+
+                // Require an actual repository, not just a directory: a clone without
+                // --recurse-submodules leaves an empty folder where the submodule would go,
+                // and treating that as "already answered" is what kept the tag unresolved.
+                var sub = System.IO.Path.Combine(_repo, m.Path);
+                var subGit = System.IO.Path.Combine(sub, ".git");
+                if (Directory.Exists(subGit) || File.Exists(subGit))
+                    continue;
+
+                var url = ResolveRemoteUrl(m);
+                if (string.IsNullOrEmpty(url))
+                    continue;
+
+                try
+                {
+                    var runner = new Batch.ProcessBatchGitRunner();
+                    var probe = new Batch.LsRemoteProbe(runner);
+
+                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                    var refs = await probe.ListRemoteRefsAsync(url, deadline.Token).ConfigureAwait(false);
+
+                    var names = new List<string>();
+                    foreach (var r in refs)
+                    {
+                        if (!r.IsTag || r.Name.EndsWith("^{}", StringComparison.Ordinal))
+                            continue;
+
+                        if (string.Equals(r.Sha, m.LockedSHA, StringComparison.OrdinalIgnoreCase))
+                            names.Add(r.ShortName);
+                    }
+
+                    if (names.Count > 0)
+                        m.LockedVersion = Models.Submodule.PickTag(names);
+                }
+                catch (Exception)
+                {
+                    // Keep the short SHA.
+                }
+            }
+        }
+
+        /// <summary>
+        /// The submodule's URL, with a relative one resolved against this repository's origin the
+        /// same way git resolves it. `.gitmodules` commonly says `../child-b.git`.
+        /// </summary>
+        private string ResolveRemoteUrl(Models.Submodule m)
+        {
+            if (string.IsNullOrEmpty(m.URL))
+                return string.Empty;
+
+            if (!m.URL.StartsWith("./", StringComparison.Ordinal) && !m.URL.StartsWith("../", StringComparison.Ordinal))
+                return m.URL;
+
+            var saved = Args;
+            Args = "config --get remote.origin.url";
+            var rs = ReadToEndAsync().GetAwaiter().GetResult();
+            Args = saved;
+
+            if (!rs.IsSuccess)
+                return string.Empty;
+
+            var origin = rs.StdOut.Trim();
+            if (origin.Length == 0)
+                return string.Empty;
+
+            var cut = origin.LastIndexOf('/');
+            if (cut <= 0)
+                return string.Empty;
+
+            var dir = origin.Substring(0, cut);
+            foreach (var part in m.URL.Split('/'))
+            {
+                if (part.Length == 0 || part == ".")
+                    continue;
+
+                if (part == "..")
+                {
+                    var at = dir.LastIndexOf('/');
+                    if (at <= 0)
+                        return string.Empty;
+                    dir = dir.Substring(0, at);
+                }
+                else
+                {
+                    dir = $"{dir}/{part}";
+                }
+            }
+
+            return dir;
         }
 
         private static string NameOf(string sha, Dictionary<string, List<string>> tagBySha)
