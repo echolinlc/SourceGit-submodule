@@ -120,8 +120,18 @@
         <Path Width="14" Height="14" Margin="0,1,0,0" Data="{StaticResource Icons.Clean}"/>
       </Button>
 
-                  <Button Classes="icon_button" Width="32" Margin="12,0,0,0" Click="OnBatchModify" ToolTip.Tip="批量修改（子模块）">
-        <Path Width="14" Height="14" Data="{StaticResource Icons.Repositories}"/>
+                  <Button Classes="icon_button" Width="32" Margin="12,0,0,0" Click="OnBatchPull" ToolTip.Tip="批量拉取（子模块候选）">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Path Width="11" Height="11" Data="{StaticResource Icons.Pull}"/>
+          <Path Width="11" Height="11" Margin="-5,0,0,0" Data="{StaticResource Icons.Pull}"/>
+        </StackPanel>
+      </Button>
+
+      <Button Classes="icon_button" Width="32" Margin="12,0,0,0" Click="OnBatchCommit" ToolTip.Tip="批量提交（测试后发布）">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Path Width="11" Height="11" Data="{StaticResource Icons.Push}"/>
+          <Path Width="11" Height="11" Margin="-5,0,0,0" Data="{StaticResource Icons.Push}"/>
+        </StackPanel>
       </Button>
     </StackPanel>
 

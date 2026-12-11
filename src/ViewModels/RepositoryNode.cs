@@ -114,6 +114,20 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _sourceUrl, value);
         }
 
+        /// <summary>Credentials used to refresh the remote source and clone its entries.</summary>
+        public string SourceUser
+        {
+            get => _sourceUser;
+            set => SetProperty(ref _sourceUser, value);
+        }
+
+        /// <summary>Stored with the source node so later clone/refresh operations do not prompt.</summary>
+        public string SourcePassword
+        {
+            get => _sourcePassword;
+            set => SetProperty(ref _sourcePassword, value);
+        }
+
         /// <summary>For a remote project: where its repositories are cloned to.</summary>
         public string CloneDir
         {
@@ -178,7 +192,7 @@ namespace SourceGit.ViewModels
 
             var found = isLocal
                 ? await RepositorySourceOps.ScanAsync(_id)
-                : await RepositorySourceOps.DiscoverAsync(_sourceUrl);
+                : await RepositorySourceOps.DiscoverAsync(_sourceUrl, GetSourceCredential());
 
             var cloneRoot = _cloneDir;
             if (!isLocal && string.IsNullOrWhiteSpace(cloneRoot))
@@ -389,12 +403,13 @@ namespace SourceGit.ViewModels
         }
 
         /// <summary>Clones a remote entry. Returns null on success, otherwise the error.</summary>
-        public async Task<string> CloneEntryAsync()
+        public async Task<string> CloneEntryAsync(
+            (string User, string Password)? credential = null)
         {
             if (!IsUncloned)
                 return "该条目不是未克隆的远程仓库";
 
-            var error = await RepositorySourceOps.CloneAsync(_remoteUrl, _id);
+            var error = await RepositorySourceOps.CloneAsync(_remoteUrl, _id, credential ?? GetSourceCredential());
             if (error == null)
             {
                 IsRepository = true;
@@ -403,6 +418,13 @@ namespace SourceGit.ViewModels
             }
 
             return error;
+        }
+
+        public (string User, string Password)? GetSourceCredential()
+        {
+            return string.IsNullOrWhiteSpace(_sourceUser)
+                ? null
+                : (_sourceUser, _sourcePassword ?? string.Empty);
         }
 
         public List<RepositoryNode> SubNodes
@@ -554,6 +576,8 @@ namespace SourceGit.ViewModels
         private Models.RepositoryStatus _status = null;
         private RepositorySourceKind _sourceKind = RepositorySourceKind.None;
         private string _sourceUrl = string.Empty;
+        private string _sourceUser = string.Empty;
+        private string _sourcePassword = string.Empty;
         private string _cloneDir = string.Empty;
         private bool _directRemote = false;
         private string _remoteUrl = string.Empty;

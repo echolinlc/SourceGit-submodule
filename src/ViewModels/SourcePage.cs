@@ -195,7 +195,7 @@ namespace SourceGit.ViewModels
             for (var i = 0; i < pending.Count; i++)
             {
                 Status = $"克隆 ({i + 1}/{pending.Count}) {pending[i].Name} …";
-                if (await pending[i].CloneEntryAsync() != null)
+                if (await pending[i].CloneEntryAsync(Source.GetSourceCredential()) != null)
                     failed++;
             }
 

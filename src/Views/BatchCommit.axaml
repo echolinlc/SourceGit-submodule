@@ -1,0 +1,197 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="560"
+             x:Class="SourceGit.Views.BatchCommit"
+             x:DataType="vm:BatchCommit">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.problem">
+      <Setter Property="Foreground" Value="#DC2626"/>
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="10,0,10,10" Spacing="10">
+      <StackPanel Orientation="Horizontal">
+        <Path Width="11" Height="11" Data="{StaticResource Icons.Push}"/>
+        <Path Width="11" Height="11" Margin="-5,0,0,0" Data="{StaticResource Icons.Push}"/>
+        <TextBlock Margin="8,0,0,0" FontSize="18" Classes="bold" Text="批量提交"/>
+      </StackPanel>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="bold" Text="1. 候选批次"/>
+          <ListBox x:Name="CandidateList"
+                   ItemsSource="{Binding Candidates}"
+                   SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}"
+                   SelectionMode="Single"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Padding="0">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Height" Value="24"/>
+                <Setter Property="MinHeight" Value="24"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0"/>
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid Height="24" ColumnDefinitions="Auto,180,*,220,Auto" Margin="0,0">
+                  <Panel Grid.Column="0" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <Ellipse Width="14" Height="14" Stroke="{DynamicResource Brush.FG2}" StrokeThickness="1"/>
+                    <Ellipse Width="6" Height="6" Fill="#FF2563EB" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             IsVisible="{Binding IsSelected}"/>
+                  </Panel>
+                  <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding Id}"/>
+                  <TextBlock Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Repositories}"/>
+                  <TextBlock Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="{Binding Summary}"/>
+                  <Button Grid.Column="4" Classes="icon_button" Width="22" Height="22"
+                          Margin="6,0,0,0" Click="OnDeleteCandidate" CommandParameter="{Binding}">
+                    <Path Width="10" Height="10" Data="{StaticResource Icons.Clear}"/>
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="bold" Text="2. 发布目标（可修改）"/>
+          <Grid ColumnDefinitions="*,240,240" Margin="0,0,0,4">
+            <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="模块"/>
+            <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="当前版本"/>
+            <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
+          </Grid>
+          <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding EditRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BatchPublishEditRow">
+                  <Grid ColumnDefinitions="*,220,240" Margin="0,2">
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Display}"/>
+                    <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding CurrentVersion}"/>
+                    <ComboBox Grid.Column="2" Height="28" IsEditable="True"
+                              PlaceholderText="tag/branch/SHA"
+                              ItemsSource="{Binding Choices}"
+                              Text="{Binding Revision, Mode=TwoWay}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <TextBlock Classes="bold" Text="3. 发布预览"/>
+          <Button Content="生成发布预览" Click="OnAnalyze"/>
+          <Grid ColumnDefinitions="2*,70,1.2*,1.2*,1.5*" Margin="0,0,0,2">
+            <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="模块"/>
+            <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="状态"/>
+            <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="当前版本"/>
+            <TextBlock Grid.Column="3" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
+            <TextBlock Grid.Column="4" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="风险"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Preview}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="2*,70,1.2*,1.2*,1.5*" Margin="0,2">
+                  <TextBlock Grid.Column="0" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Module}"/>
+                  <TextBlock Grid.Column="1" FontSize="12" Text="{Binding State}"/>
+                  <TextBlock Grid.Column="2" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Current}"/>
+                  <TextBlock Grid.Column="3" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Target}"/>
+                  <TextBlock Grid.Column="4" FontSize="12" TextWrapping="Wrap" Text="{Binding Risk}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Classes="bold" Text="4. 确认变更集与发布"/>
+          <TextBlock FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                     Text="{Binding CommitRows.Count, StringFormat='变更集数据行数：{0}'}"/>
+          <ItemsControl ItemsSource="{Binding CommitRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,240,*,12" Margin="0,3,0,0">
+                  <CheckBox Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                            IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0"
+                             FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                             Text="{Binding RowNumber, StringFormat='#{0}'}"/>
+                  <TextBlock Grid.Column="2" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             Text="{Binding Display}"/>
+                  <CheckBox Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0"
+                            IsChecked="{Binding IsTagged, Mode=TwoWay}" Content="tag"/>
+                  <ComboBox Grid.Column="4" Height="28" IsVisible="{Binding IsTagEditorVisible}"
+                            IsEditable="True" PlaceholderText="tag"
+                            ItemsSource="{Binding TagCandidates}"
+                            Text="{Binding Tag, Mode=TwoWay}"/>
+                  <TextBlock Grid.Column="5" VerticalAlignment="Center" FontSize="11"
+                             Foreground="{DynamicResource Brush.FG2}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding TagTargetDescription}"
+                             IsVisible="{Binding IsTagEditorVisible}"
+                             Text="{Binding TagSummary}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="勾选内层模块后，会在对应子模块内部提交。确认变更集后才会锁定提交。"/>
+
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="勾选的变更会提交并推送；tag 勾选后会随对应仓库推送。"/>
+          <TextBlock FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                     Text="推送从深层到浅层执行；默认不推送。"/>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="下方“确定”才会锁定提交；不会推送。" FontSize="11" Foreground="{DynamicResource Brush.FG2}"/>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}"
+              BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1"
+              IsVisible="{Binding HasResults}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="bold" Text="执行结果"/>
+          <TextBlock FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                     Text="请确认结果；完成后点击右下角“关闭”。"/>
+          <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Results}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Classes.problem="{Binding IsProblem}"
+                             Text="{Binding Display}"
+                             FontSize="11"
+                             TextWrapping="Wrap"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}"
+              BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1"
+              IsVisible="{Binding HasVerificationResults}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="bold" Text="校验结果"/>
+          <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding VerificationResults}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Classes.problem="{Binding IsProblem}"
+                             Text="{Binding Display}"
+                             FontSize="11"
+                             TextWrapping="Wrap"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

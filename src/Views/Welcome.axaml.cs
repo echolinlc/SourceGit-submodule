@@ -220,38 +220,6 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                // --- batch operations -------------------------------------------------
-                var selectedRepos = SelectedRepositoryPaths(node);
-                var batch = new MenuItem();
-                batch.Header = selectedRepos.Count > 0
-                    ? $"{App.Text("Welcome.BatchOperation")} ({selectedRepos.Count})"
-                    : App.Text("Welcome.BatchOperation");
-                batch.Icon = this.CreateMenuIcon("Icons.Repositories");
-                batch.IsEnabled = selectedRepos.Count > 0;
-                batch.Click += (_, e) =>
-                {
-                    ShowBatchSelection(selectedRepos);
-                    e.Handled = true;
-                };
-
-                var batchGroup = new MenuItem();
-                batchGroup.Header = App.Text("Welcome.BatchOperationGroup");
-                batchGroup.Icon = this.CreateMenuIcon("Icons.Folder.Open");
-                batchGroup.Click += (_, e) =>
-                {
-                    ShowBatchSelection(Batch.BatchRepositorySelection.ResolveSubtree(ToBatchNode(node)));
-                    e.Handled = true;
-                };
-
-                var batchAll = new MenuItem();
-                batchAll.Header = App.Text("Welcome.BatchOperationAll");
-                batchAll.Icon = this.CreateMenuIcon("Icons.Repositories");
-                batchAll.Click += (_, e) =>
-                {
-                    ShowBatchSelection(AllRepositoryPaths());
-                    e.Handled = true;
-                };
-
                 if (!node.IsRepository)
                 {
                     if (node.SubNodes.Count > 0)
@@ -316,16 +284,6 @@ namespace SourceGit.Views
 
                     menu.Items.Add(open);
 
-                    // The single-repository path: run the wizard on just this one.
-                    var batchThis = new MenuItem();
-                    batchThis.Header = App.Text("Welcome.BatchOperation");
-                    batchThis.Icon = this.CreateMenuIcon("Icons.Repositories");
-                    batchThis.Click += (_, e) =>
-                    {
-                        ShowBatchSelection([node.Id]);
-                        e.Handled = true;
-                    };
-                    menu.Items.Add(batchThis);
                     menu.Items.Add(refreshStatus);
                     menu.Items.Add(new MenuItem() { Header = "-" });
                     menu.Items.Add(explore);
@@ -340,12 +298,6 @@ namespace SourceGit.Views
                 {
                     menu.Items.Add(delete);
                 }
-
-                menu.Items.Add(new MenuItem() { Header = "-" });
-                menu.Items.Add(batch);
-                if (!node.IsRepository)
-                    menu.Items.Add(batchGroup);
-                menu.Items.Add(batchAll);
 
                 menu.Open(grid);
             }
@@ -387,24 +339,7 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var paths = SourceRepositoryPaths(node);
             var uncloned = UnclonedEntries(node);
-            var batchSource = new MenuItem();
-            batchSource.Header = $"批量操作（该来源下 {paths.Count} 个）";
-            batchSource.Icon = this.CreateMenuIcon("Icons.Repositories");
-            batchSource.IsEnabled = paths.Count > 0;
-            batchSource.Click += (_, e) =>
-            {
-                if (uncloned.Count > 0)
-                {
-                    Models.Notification.Send(null,
-                        $"该来源下还有 {uncloned.Count} 个仓库未克隆，本次只会处理已在本地的 {paths.Count} 个。",
-                        true);
-                }
-
-                ShowBatchSelection(paths);
-                e.Handled = true;
-            };
 
             var cloneAll = new MenuItem();
             cloneAll.Header = $"克隆全部未克隆项（{uncloned.Count}）";
@@ -438,7 +373,6 @@ namespace SourceGit.Views
             menu.Items.Add(new MenuItem() { Header = "-" });
             menu.Items.Add(rescan);
             menu.Items.Add(new MenuItem() { Header = "-" });
-            menu.Items.Add(batchSource);
             menu.Items.Add(cloneAll);
             menu.Items.Add(new MenuItem() { Header = "-" });
 
@@ -476,23 +410,6 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var cloneAndBatch = new MenuItem();
-            cloneAndBatch.Header = "克隆并批量操作";
-            cloneAndBatch.Icon = this.CreateMenuIcon("Icons.Repositories");
-            cloneAndBatch.Click += async (_, e) =>
-            {
-                var error = await node.CloneEntryAsync();
-                e.Handled = true;
-
-                if (error != null)
-                {
-                    Models.Notification.Send(null, $"克隆失败：{error}", true);
-                    return;
-                }
-
-                ShowBatchSelection([node.Id]);
-            };
-
             var copyUrl = new MenuItem();
             copyUrl.Header = "复制仓库地址";
             copyUrl.Icon = this.CreateMenuIcon("Icons.Copy");
@@ -513,7 +430,6 @@ namespace SourceGit.Views
             };
 
             menu.Items.Add(clone);
-            menu.Items.Add(cloneAndBatch);
             menu.Items.Add(new MenuItem() { Header = "-" });
             menu.Items.Add(copyUrl);
             menu.Items.Add(new MenuItem() { Header = "-" });
@@ -554,24 +470,6 @@ namespace SourceGit.Views
                 : $"克隆完成：成功 {entries.Count - failed}，失败 {failed}。", failed > 0);
         }
 
-        private static List<string> SourceRepositoryPaths(ViewModels.RepositoryNode source)
-        {
-            var paths = new List<string>();
-            CollectRepositories(source, paths);
-            return paths;
-        }
-
-        private static void CollectRepositories(ViewModels.RepositoryNode node, List<string> outs)
-        {
-            foreach (var child in node.SubNodes)
-            {
-                if (child.IsRepository)
-                    outs.Add(child.Id);
-                else
-                    CollectRepositories(child, outs);
-            }
-        }
-
         private static List<ViewModels.RepositoryNode> UnclonedEntries(ViewModels.RepositoryNode source)
         {
             var list = new List<ViewModels.RepositoryNode>();
@@ -601,12 +499,6 @@ namespace SourceGit.Views
             return Batch.BatchRepositorySelection.ResolveSelected(nodes.Select(ToBatchNode));
         }
 
-        private static List<string> AllRepositoryPaths()
-        {
-            return Batch.BatchRepositorySelection.ResolveAll(
-                ViewModels.Preferences.Instance.RepositoryNodes.Select(ToBatchNode));
-        }
-
         private static Batch.BatchRepositoryNode ToBatchNode(ViewModels.RepositoryNode node)
         {
             var result = new Batch.BatchRepositoryNode
@@ -620,28 +512,6 @@ namespace SourceGit.Views
                 result.Children.Add(ToBatchNode(child));
 
             return result;
-        }
-
-        /// <summary>
-        /// Entry point for batch operations. P4 replaces this with the wizard; for now it
-        /// confirms what the selection resolved to, so the wiring is observable.
-        /// </summary>
-        private async void ShowBatchSelection(List<string> repositories)
-        {
-            if (repositories.Count == 0)
-            {
-                Models.Notification.Send("Batch", App.Text("Welcome.BatchOperationEmpty"), true);
-                return;
-            }
-
-            var page = this.FindAncestorOfType<LauncherPage>();
-            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
-                return;
-
-            var vm = new ViewModels.BatchOperation(repositories);
-            ctx.Popup = vm;
-            await vm.LoadAsync();
-
         }
 
         private void OnPointerPressedTreeNode(object sender, PointerPressedEventArgs e)

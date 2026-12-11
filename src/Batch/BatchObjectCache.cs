@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -65,27 +66,39 @@ namespace SourceGit.Batch
             var dir = CacheDirectoryFor(url);
             Directory.CreateDirectory(_root);
 
-            if (!Directory.Exists(dir))
+            var gate = _locks.GetOrAdd(
+                Path.GetFullPath(dir).ToLowerInvariant(),
+                _ => new SemaphoreSlim(1, 1));
+
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                var init = await _git.RunAsync(null, $"init --bare -q {Q(dir)}", cancellationToken).ConfigureAwait(false);
-                if (!init.Ok)
-                    return null;
+                if (!Directory.Exists(dir))
+                {
+                    var init = await _git.RunAsync(null, $"init --bare -q {Q(dir)}", cancellationToken).ConfigureAwait(false);
+                    if (!init.Ok)
+                        return null;
+                }
+
+                if (await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
+                    return dir;
+
+                // Targeted fetch: cheapest, and enough when the server allows fetching by SHA.
+                var targeted = await _git.RunAsync(dir, $"fetch -q --no-tags {Q(url)} {Q(rev)}", cancellationToken).ConfigureAwait(false);
+                if (targeted.Ok && await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
+                    return dir;
+
+                // Fallback: a plain ref fetch, then re-check.
+                var full = await _git.RunAsync(dir, $"fetch -q --tags {Q(url)} \"+refs/heads/*:refs/heads/*\"", cancellationToken).ConfigureAwait(false);
+                if (full.Ok && await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
+                    return dir;
+
+                return await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false) ? dir : null;
             }
-
-            if (await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
-                return dir;
-
-            // Targeted fetch: cheapest, and enough when the server allows fetching by SHA.
-            var targeted = await _git.RunAsync(dir, $"fetch -q --no-tags {Q(url)} {Q(rev)}", cancellationToken).ConfigureAwait(false);
-            if (targeted.Ok && await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
-                return dir;
-
-            // Fallback: a plain ref fetch, then re-check.
-            var full = await _git.RunAsync(dir, $"fetch -q --tags {Q(url)} \"+refs/heads/*:refs/heads/*\"", cancellationToken).ConfigureAwait(false);
-            if (full.Ok && await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false))
-                return dir;
-
-            return await HasRevisionAsync(dir, rev, cancellationToken).ConfigureAwait(false) ? dir : null;
+            finally
+            {
+                gate.Release();
+            }
         }
 
         private async Task<bool> HasRevisionAsync(string dir, string rev, CancellationToken cancellationToken)
@@ -242,5 +255,6 @@ namespace SourceGit.Batch
 
         private readonly IBatchGitRunner _git;
         private readonly string _root;
+        private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
     }
 }

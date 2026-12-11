@@ -2,11 +2,14 @@
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using System.Runtime.CompilerServices;
 
 namespace SourceGit.Views
 {
     public class PopupDataTemplates : IDataTemplate
     {
+        private static readonly ConditionalWeakTable<object, Control> ViewCache = new();
+
         public bool Match(object data)
         {
             return data is ViewModels.Popup;
@@ -14,7 +17,14 @@ namespace SourceGit.Views
 
         public Control Build(object param)
         {
+            if (ViewCache.TryGetValue(param, out var cached))
+                return cached;
+
             var control = ControlExtensions.CreateFromViewModels(param);
+            if (control == null)
+                return null;
+
+            ViewCache.Add(param, control);
 
             control.Loaded += (o, e) =>
             {

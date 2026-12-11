@@ -41,6 +41,13 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _progressDescription, value);
         }
 
+        /// <summary>Set by two-step popups after an operation has run; the shell shows a Close button.</summary>
+        public bool IsFinished
+        {
+            get => _isFinished;
+            protected set => SetProperty(ref _isFinished, value);
+        }
+
         [UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2026:RequiresUnreferencedCode")]
         public bool Check()
         {
@@ -85,6 +92,7 @@ namespace SourceGit.ViewModels
         private bool _canTerminate = false;
         private bool _inProgress = false;
         private string _progressDescription = string.Empty;
+        private bool _isFinished = false;
         private CommandLog _log = null;
     }
 }

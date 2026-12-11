@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -50,5 +51,34 @@ namespace SourceGit.Batch
 
         private readonly IBatchGitRunner _git;
         private string _workingDirectory = null;
+    }
+
+    /// <summary>
+    /// Reuses one `ls-remote` response per remote URL within a batch analysis.
+    /// The same URL is often referenced by many nested submodule entries.
+    /// </summary>
+    public sealed class CachingBatchProbe : IBatchProbe
+    {
+        private readonly ConcurrentDictionary<string, Lazy<Task<IReadOnlyList<RemoteRef>>>> _refs = new(StringComparer.OrdinalIgnoreCase);
+        private readonly IBatchProbe _probe;
+
+        public CachingBatchProbe(IBatchProbe probe)
+        {
+            _probe = probe ?? throw new ArgumentNullException(nameof(probe));
+        }
+
+        public Task<IReadOnlyList<RemoteRef>> ListRemoteRefsAsync(string url, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return Task.FromResult<IReadOnlyList<RemoteRef>>([]);
+
+            var cached = _refs.GetOrAdd(
+                url.Trim(),
+                key => new Lazy<Task<IReadOnlyList<RemoteRef>>>(
+                    () => _probe.ListRemoteRefsAsync(key, CancellationToken.None),
+                    LazyThreadSafetyMode.ExecutionAndPublication));
+
+            return cached.Value;
+        }
     }
 }

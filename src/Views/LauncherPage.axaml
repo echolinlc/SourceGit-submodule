@@ -117,9 +117,15 @@
                                 Padding="0"
                                 HorizontalContentAlignment="Center"
                                 VerticalContentAlignment="Center"
-                                Content="{DynamicResource Text.Sure}"
                                 Click="OnPopupSure"
-                                ToolTip.Tip="Enter"/>
+                                ToolTip.Tip="Enter">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Text.Sure}"
+                                       IsVisible="{Binding !IsFinished}"/>
+                            <TextBlock Text="关闭"
+                                       IsVisible="{Binding IsFinished}"/>
+                          </StackPanel>
+                        </Button>
                         <Button Classes="flat"
                                 Width="100" Height="28"
                                 Margin="8,0,0,0"
@@ -128,7 +134,11 @@
                                 VerticalContentAlignment="Center"
                                 Content="{DynamicResource Text.Cancel}"
                                 Click="OnPopupCancel"
-                                ToolTip.Tip="ESC"/>
+                                ToolTip.Tip="ESC">
+                          <Button.IsVisible>
+                            <Binding Path="IsFinished" Converter="{x:Static BoolConverters.Not}"/>
+                          </Button.IsVisible>
+                        </Button>
                       </StackPanel>
 
                       <!-- Running -->

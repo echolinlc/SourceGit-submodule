@@ -238,7 +238,10 @@ namespace SourceGit.Batch
             _credentials = credentials;
         }
 
-        public async Task<List<DiscoveredRepository>> DiscoverAsync(string url, CancellationToken cancellationToken = default)
+        public async Task<List<DiscoveredRepository>> DiscoverAsync(
+            string url,
+            (string User, string Password)? credential = null,
+            CancellationToken cancellationToken = default)
         {
             var result = new List<DiscoveredRepository>();
             if (string.IsNullOrWhiteSpace(url))
@@ -246,8 +249,13 @@ namespace SourceGit.Batch
 
             var trimmed = url.Trim().TrimEnd('/');
 
-            // 1) Is it already a repository? Then that is the whole answer.
-            if (await LooksLikeRepositoryAsync(trimmed, cancellationToken).ConfigureAwait(false))
+            var probeUrl = credential == null
+                ? trimmed
+                : InsertCredential(trimmed, credential.Value.User, credential.Value.Password);
+
+            // 1) A URL ending in .git is explicitly a repository.
+            if (trimmed.EndsWith(".git", StringComparison.OrdinalIgnoreCase) &&
+                await LooksLikeRepositoryAsync(probeUrl, cancellationToken).ConfigureAwait(false))
             {
                 result.Add(new DiscoveredRepository
                 {
@@ -258,13 +266,19 @@ namespace SourceGit.Batch
                 return result;
             }
 
-            // 2) Otherwise treat it as a container and read its repository links.
+            // 2) Project servers may answer git requests for a container URL too. Enumerate
+            //    a non-.git URL as a container before treating it as one repository.
             if (!RemotePageParser.TryParseBase(trimmed, out var scheme, out var host, out var path))
                 return result;
 
             var user = string.Empty;
             var password = string.Empty;
-            if (_credentials != null)
+            if (credential != null)
+            {
+                user = credential.Value.User;
+                password = credential.Value.Password;
+            }
+            else if (_credentials != null)
             {
                 var cred = await _credentials.GetAsync($"{scheme}://{host}", cancellationToken).ConfigureAwait(false);
                 if (cred != null)
@@ -305,6 +319,29 @@ namespace SourceGit.Batch
                 text = text.Substring(0, text.Length - 4);
             var slash = text.LastIndexOf('/');
             return slash < 0 ? text : text.Substring(slash + 1);
+        }
+
+        private static string InsertCredential(string url, string user, string password)
+        {
+            if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(user))
+                return url;
+
+            var schemeEnd = url.IndexOf("://", StringComparison.Ordinal);
+            if (schemeEnd < 0)
+                return url;
+
+            var prefix = url.Substring(0, schemeEnd + 3);
+            var rest = url.Substring(schemeEnd + 3);
+            var slash = rest.IndexOf('/');
+            if (slash < 0)
+                return url;
+
+            var authority = rest.Substring(0, slash);
+            var path = rest.Substring(slash);
+            if (authority.Contains('@', StringComparison.Ordinal))
+                authority = authority.Substring(authority.LastIndexOf('@') + 1);
+
+            return $"{prefix}{Uri.EscapeDataString(user)}:{Uri.EscapeDataString(password)}@{authority}{path}";
         }
 
         private async Task<bool> LooksLikeRepositoryAsync(string url, CancellationToken cancellationToken)

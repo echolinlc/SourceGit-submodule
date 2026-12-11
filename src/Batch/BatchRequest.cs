@@ -21,6 +21,8 @@ namespace SourceGit.Batch
 
         public BatchCheckoutMode CheckoutMode { get; set; } = BatchCheckoutMode.Checkout;
 
+        public bool UseRebase { get; set; }
+
         public BatchNameMatch NameMatch { get; set; } = BatchNameMatch.IgnoreCase;
 
         public BatchVersionMode VersionMode { get; set; } = BatchVersionMode.ByName;

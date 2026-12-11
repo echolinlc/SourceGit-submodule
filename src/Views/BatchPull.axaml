@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SourceGit.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="620"
+             x:Class="SourceGit.Views.BatchPull"
+             x:DataType="vm:BatchPull">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.problem">
+      <Setter Property="Foreground" Value="#DC2626"/>
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer MaxHeight="600" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="10,0,10,10" Spacing="10">
+      <StackPanel Orientation="Horizontal">
+        <Path Width="11" Height="11" Data="{StaticResource Icons.Pull}"/>
+        <Path Width="11" Height="11" Margin="-5,0,0,0" Data="{StaticResource Icons.Pull}"/>
+        <TextBlock Margin="8,0,0,0" FontSize="18" Classes="bold" Text="批量拉取"/>
+      </StackPanel>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="bold" Text="1. 父仓库版本"/>
+          <ItemsControl ItemsSource="{Binding ParentRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="220,130,260,*" Margin="0,2">
+                  <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding RepoName}"/>
+                  <ComboBox Grid.Column="1" Height="28" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}">
+                    <ComboBoxItem>保持当前</ComboBoxItem>
+                    <ComboBoxItem>最新</ComboBoxItem>
+                    <ComboBoxItem>指定版本</ComboBoxItem>
+                  </ComboBox>
+                  <ComboBox Grid.Column="2" Height="28" Margin="8,0,0,0" IsEditable="True"
+                            IsEnabled="{Binding IsRevisionInput}" ItemsSource="{Binding Choices}"
+                            PlaceholderText="选择 tag/branch/SHA" Text="{Binding Revision, Mode=TwoWay}"/>
+                  <TextBlock Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="{Binding CurrentVersion}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="20">
+            <TextBlock Classes="bold" Text="2. 子模块 / 孙模块版本"/>
+            <RadioButton GroupName="BatchPullTargetMode" Content="按名称统一" IsChecked="{Binding ByNameMode, Mode=TwoWay}"/>
+            <RadioButton GroupName="BatchPullTargetMode" Content="逐仓库指定" IsChecked="{Binding !ByNameMode, Mode=TwoWay}"/>
+          </StackPanel>
+
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="默认为跟随父级锁定值；只有显式选择最新或指定版本才会覆盖父级记录。"/>
+
+          <ItemsControl ItemsSource="{Binding NameRows}" IsVisible="{Binding IsByNameVisible}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="180,*,260,260" Margin="0,2">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Name}"/>
+                  <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.FG2}" Text="{Binding Where}"/>
+                  <ComboBox Grid.Column="2" Height="28" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}">
+                    <ComboBoxItem>跟随父级锁定值</ComboBoxItem>
+                    <ComboBoxItem>最新</ComboBoxItem>
+                    <ComboBoxItem>指定版本</ComboBoxItem>
+                  </ComboBox>
+                  <ComboBox Grid.Column="3" Height="28" Margin="8,0,0,0" IsEditable="True"
+                            IsEnabled="{Binding IsRevisionInput}" ItemsSource="{Binding Choices}"
+                            PlaceholderText="选择 tag/branch/SHA" Text="{Binding Revision, Mode=TwoWay}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <ScrollViewer MaxHeight="240" IsVisible="{Binding IsPerItemVisible}">
+            <ItemsControl ItemsSource="{Binding TargetRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,130,260,260" Margin="0,2">
+                    <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding Display}"/>
+                    <ComboBox Grid.Column="1" Height="28" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}">
+                      <ComboBoxItem>跟随父级锁定值</ComboBoxItem>
+                      <ComboBoxItem>最新</ComboBoxItem>
+                      <ComboBoxItem>指定版本</ComboBoxItem>
+                    </ComboBox>
+                  <ComboBox Grid.Column="2" Height="28" Margin="8,0,0,0" IsEditable="True"
+                            IsEnabled="{Binding IsRevisionInput}" ItemsSource="{Binding Choices}"
+                            PlaceholderText="选择 tag/branch/SHA" Text="{Binding Revision, Mode=TwoWay}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="6">
+          <Button Content="生成预览" Click="OnAnalyze"/>
+          <Grid ColumnDefinitions="2*,70,1.2*,1.2*,1.5*" Margin="0,0,0,2">
+            <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="模块"/>
+            <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="状态"/>
+            <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="当前版本"/>
+            <TextBlock Grid.Column="3" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
+            <TextBlock Grid.Column="4" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="风险"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Preview}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="2*,70,1.2*,1.2*,1.5*" Margin="0,2">
+                  <TextBlock Grid.Column="0" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Module}"/>
+                  <TextBlock Grid.Column="1" FontSize="12" Text="{Binding State}"/>
+                  <TextBlock Grid.Column="2" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Current}"/>
+                  <TextBlock Grid.Column="3" FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding Target}"/>
+                  <TextBlock Grid.Column="4" FontSize="12" TextWrapping="Wrap" Text="{Binding Risk}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}" BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="bold" Text="3. 未提交更改处理"/>
+          <ComboBox Width="260" Height="28" SelectedIndex="{Binding DirtyPolicyIndex, Mode=TwoWay}">
+            <ComboBoxItem>不做处理</ComboBoxItem>
+            <ComboBoxItem>贮藏并自动恢复</ComboBoxItem>
+            <ComboBoxItem>丢弃更改</ComboBoxItem>
+            <ComboBoxItem>使用变基方式合并分支</ComboBoxItem>
+          </ComboBox>
+          <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                     Text="丢弃更改会清理父仓库和已检出子模块的未提交内容；默认不做处理。"/>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="下方“确定”只会检出候选状态，不会锁定提交。" FontSize="11" Foreground="{DynamicResource Brush.FG2}"/>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}"
+              BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1"
+              IsVisible="{Binding HasResults}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="bold" Text="执行结果"/>
+          <TextBlock FontSize="11" Foreground="{DynamicResource Brush.FG2}"
+                     Text="请确认结果；完成后点击右下角“关闭”。"/>
+          <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Results}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Classes.problem="{Binding IsProblem}"
+                             Text="{Binding Display}"
+                             FontSize="11"
+                             TextWrapping="Wrap"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Border Padding="10" CornerRadius="6" Background="{DynamicResource Brush.Contents}"
+              BorderBrush="{DynamicResource Brush.Border2}" BorderThickness="1"
+              IsVisible="{Binding HasVerificationResults}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="bold" Text="校验结果"/>
+          <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding VerificationResults}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Classes.problem="{Binding IsProblem}"
+                             Text="{Binding Display}"
+                             FontSize="11"
+                             TextWrapping="Wrap"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -68,6 +68,9 @@
           </StackPanel>
 
           <TextBlock Margin="0,6,0,0" FontSize="12" Text="选择子模块（按 .gitmodules name 跨仓库匹配）"/>
+          <TextBlock Margin="0,2,0,0" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource Brush.FG2}"
+                     Text="按名称统一：所有同名模块使用同一目标；默认“跟随父级锁定值”，只有显式选择才会覆盖父级记录。"/>
           <ItemsControl ItemsSource="{Binding Names}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:BatchNameOption">
@@ -92,26 +95,28 @@
           </StackPanel>
 
           <!-- by name -->
-          <Grid ColumnDefinitions="120,300,*" Margin="0,8,0,0" IsVisible="{Binding IsByNameMode}">
-            <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="名称"/>
+          <Grid ColumnDefinitions="*,240" Margin="0,8,0,0" IsVisible="{Binding IsByNameMode}">
+            <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="名称 / 出现于"/>
             <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource Brush.FG2}" Text="目标版本"/>
-            <TextBlock Grid.Column="2" Margin="8,0,0,0" FontSize="11"
-                       Foreground="{DynamicResource Brush.FG2}" Text="出现于"/>
           </Grid>
           <ItemsControl ItemsSource="{Binding Names}" IsVisible="{Binding IsByNameMode}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:BatchNameOption">
-                <Grid ColumnDefinitions="120,300,*" RowDefinitions="Auto,Auto" Margin="0,2">
-                  <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}"/>
-                  <ComboBox Grid.Column="1" Height="28" HorizontalAlignment="Stretch"
+                <Grid ColumnDefinitions="*,240" Margin="0,2">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                    <StackPanel Orientation="Vertical">
+                      <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                      <TextBlock Margin="0,1,8,0" FontSize="11" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource Brush.FG2}"
+                                 Text="{Binding Where, Mode=OneWay}"/>
+                    </StackPanel>
+                  </CheckBox>
+                  <ComboBox Grid.Column="1" Height="28" VerticalAlignment="Center" HorizontalAlignment="Stretch"
                             IsEnabled="{Binding IsSelected, Mode=OneWay}"
                             IsEditable="True"
                             PlaceholderText="{Binding Placeholder, Mode=OneWay}"
                             ItemsSource="{Binding Choices}"
                             Text="{Binding Revision, Mode=TwoWay}"/>
-                  <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,2,0,0"
-                             FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
-                             Text="{Binding Where, Mode=OneWay}"/>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

@@ -37,7 +37,6 @@ namespace SourceGit.Batch
                 UpstreamUrl = await OutAsync(repoPath, "config --get remote.origin.url", cancellationToken).ConfigureAwait(false) ?? string.Empty,
                 UpstreamBranch = await UpstreamBranchAsync(repoPath, cancellationToken).ConfigureAwait(false),
             };
-
             var dirty = await _git.RunAsync(repoPath, "status --porcelain --ignore-submodules=all", cancellationToken).ConfigureAwait(false);
             snapshot.IsDirty = dirty.Ok && dirty.StdOut.Trim().Length > 0;
 
@@ -104,7 +103,9 @@ namespace SourceGit.Batch
             }
 
             if (gitlinks.Count == 0)
+            {
                 return snapshot;
+            }
 
             // .gitmodules committed at HEAD
             var gm = await _git.RunAsync(repoPath, "show HEAD:.gitmodules", cancellationToken).ConfigureAwait(false);
@@ -131,7 +132,9 @@ namespace SourceGit.Batch
                 snapshot.Submodules.Add(sub);
 
                 if (recursive && _treeReader != null)
+                {
                     await ExpandAsync(snapshot, sub, 1, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             return snapshot;

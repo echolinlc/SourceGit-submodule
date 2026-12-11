@@ -68,6 +68,18 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _remoteUrl, value);
         }
 
+        public string RemoteUser
+        {
+            get => _remoteUser;
+            set => SetProperty(ref _remoteUser, value);
+        }
+
+        public string RemotePassword
+        {
+            get => _remotePassword;
+            set => SetProperty(ref _remotePassword, value);
+        }
+
         public string CloneDir
         {
             get => _cloneDir;
@@ -110,7 +122,7 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _progressText, value);
         }
 
-        public string HeaderText => _isLocalMode ? "添加本地文件夹来源" : "添加远程项目来源";
+        public string HeaderText => "添加来源";
 
         /// <summary>Opens the dialog already pointed at a folder (used by the open-a-folder path).</summary>
         public AddRepositories(string folder) : this()
@@ -185,7 +197,8 @@ namespace SourceGit.ViewModels
                 Status = "检索中…";
                 ProgressDescription = $"检索 {_remoteUrl} …";
 
-                var found = await RepositorySourceOps.DiscoverAsync(_remoteUrl);
+                var credential = GetRemoteCredential();
+                var found = await RepositorySourceOps.DiscoverAsync(_remoteUrl, credential);
                 foreach (var entry in found)
                 {
                     Entries.Add(new SourceEntryOption
@@ -228,6 +241,7 @@ namespace SourceGit.ViewModels
             try
             {
                 RepositoryNode source;
+                var remoteSourceCreated = false;
 
                 if (_isLocalMode)
                 {
@@ -264,13 +278,51 @@ namespace SourceGit.ViewModels
                             IsExpanded = true,
                         };
                         Preferences.Instance.AddNode(source, null, false);
+                        source.SourceUser = _remoteUser;
+                        source.SourcePassword = _remotePassword ?? string.Empty;
+                        remoteSourceCreated = true;
 
-                        // List first so 未克隆 entries exist and can be downloaded.
+                        // List first so uncloned entries exist and can be downloaded.
                         await source.RefreshSourceAsync();
+                    }
+                    else
+                    {
+                        source.SourceUrl = _remoteUrl;
+                        source.CloneDir = _cloneDir;
+                        source.DirectRemote = _mode == RemoteAddMode.DirectRemote;
+                        source.SourceUser = string.IsNullOrWhiteSpace(_remoteUser)
+                            ? source.SourceUser
+                            : _remoteUser;
+                        source.SourcePassword = string.IsNullOrWhiteSpace(_remoteUser)
+                            ? source.SourcePassword
+                            : (_remotePassword ?? string.Empty);
                     }
 
                     if (_mode == RemoteAddMode.CloneAll)
-                        await ClonePendingAsync(source);
+                    {
+                        if (!remoteSourceCreated)
+                        {
+                            var listed = await source.RefreshSourceAsync();
+                            if (listed == 0)
+                            {
+                                Status = "远程来源刷新后没有列出仓库，未执行克隆。";
+                                return false;
+                            }
+                        }
+
+                        var failed = await ClonePendingAsync(source, GetRemoteCredential());
+                        if (failed > 0)
+                        {
+                            Status = $"克隆完成：成功 {source.SubNodes.Count - failed}，失败 {failed}";
+                            return false;
+                        }
+
+                        source.IsExpanded = true;
+                        Welcome.Instance.Refresh();
+                        App.GetLauncher().OpenSourceInTab(source);
+                        Models.Notification.Send(null, $"已添加来源「{source.Name}」，包含 {Entries.Count} 个仓库。");
+                        return true;
+                    }
                 }
 
                 source.IsExpanded = true;
@@ -295,7 +347,9 @@ namespace SourceGit.ViewModels
             }
         }
 
-        private async Task ClonePendingAsync(RepositoryNode source)
+        private async Task<int> ClonePendingAsync(
+            RepositoryNode source,
+            (string User, string Password)? credential)
         {
             var pending = new List<RepositoryNode>();
             foreach (var child in source.SubNodes)
@@ -305,18 +359,27 @@ namespace SourceGit.ViewModels
             }
 
             var failed = 0;
+            var lastError = string.Empty;
             for (var i = 0; i < pending.Count; i++)
             {
                 ProgressText = $"克隆 ({i + 1}/{pending.Count}) {pending[i].Name} …";
                 ProgressDescription = ProgressText;
 
-                if (await pending[i].CloneEntryAsync() != null)
+                var error = await pending[i].CloneEntryAsync(credential);
+                if (error != null)
+                {
                     failed++;
+                    lastError = error;
+                }
             }
 
             ProgressText = failed == 0
                 ? $"已克隆 {pending.Count} 个仓库"
                 : $"克隆完成：成功 {pending.Count - failed}，失败 {failed}";
+            if (lastError.Length > 0 && failed > 0)
+                Status = $"{ProgressText}；最后一个错误：{lastError}";
+
+            return failed;
         }
 
         private void SetMode(RemoteAddMode mode)
@@ -334,9 +397,18 @@ namespace SourceGit.ViewModels
         private bool _isLocalMode;
         private string _folderPath = string.Empty;
         private string _remoteUrl = string.Empty;
+        private string _remoteUser = string.Empty;
+        private string _remotePassword = string.Empty;
         private string _cloneDir;
-        private RemoteAddMode _mode = RemoteAddMode.JustShow;
+        private RemoteAddMode _mode = RemoteAddMode.CloneAll;
         private string _status = string.Empty;
         private string _progressText = string.Empty;
+
+        private (string User, string Password)? GetRemoteCredential()
+        {
+            return string.IsNullOrWhiteSpace(_remoteUser)
+                ? null
+                : (_remoteUser, _remotePassword ?? string.Empty);
+        }
     }
 }

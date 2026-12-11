@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace SourceGit.Commands
 {
@@ -21,6 +23,14 @@ namespace SourceGit.Commands
 
         /// <summary>How deep nested submodules are read. Anything deeper is left for a later look.</summary>
         private const int MAX_DEPTH = 3;
+        private const int MAX_PARALLEL_LOCAL_QUERIES = 8;
+        private const int MAX_PARALLEL_REMOTE_QUERIES = 4;
+        private static readonly TimeSpan RemoteRefCacheLifetime = TimeSpan.FromMinutes(10);
+        private static readonly ConcurrentDictionary<string, Task<string>> OriginUrlCache = new(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly ConcurrentDictionary<
+            string,
+            (DateTimeOffset At, IReadOnlyList<Batch.RemoteRef> Refs)> RemoteRefCache = new(StringComparer.OrdinalIgnoreCase);
 
         public QuerySubmodules(string repo)
             : this(repo, string.Empty, 1)
@@ -196,7 +206,11 @@ namespace SourceGit.Commands
             // silently dropped.
             if (_depth < MAX_DEPTH)
             {
-                for (var i = 0; i < own; i++)
+                var nested = new List<Models.Submodule>[own];
+                await Parallel.ForEachAsync(
+                    Enumerable.Range(0, own),
+                    new ParallelOptions { MaxDegreeOfParallelism = MAX_PARALLEL_LOCAL_QUERIES },
+                    async (i, _) =>
                 {
                     var m = submodules[i];
                     var sub = System.IO.Path.Combine(_repo, relatives[i]);
@@ -204,13 +218,18 @@ namespace SourceGit.Commands
                     if (!Directory.Exists(sub) || (!Directory.Exists(gitEntry) && !File.Exists(gitEntry)))
                     {
                         m.CannotExpandReason = "未检出，无法展开它的下层";
-                        continue;
+                        nested[i] = [];
+                        return;
                     }
 
                     var child = new QuerySubmodules(sub, m.Path, _depth + 1);
-                    var nested = await child.GetResultAsync().ConfigureAwait(false);
-                    if (nested.Count > 0)
-                        submodules.AddRange(nested);
+                    nested[i] = await child.GetResultAsync().ConfigureAwait(false);
+                }).ConfigureAwait(false);
+
+                foreach (var children in nested)
+                {
+                    if (children != null && children.Count > 0)
+                        submodules.AddRange(children);
                 }
             }
 
@@ -259,12 +278,15 @@ namespace SourceGit.Commands
         /// </summary>
         private async Task ResolveVersions(List<Models.Submodule> submodules)
         {
-            foreach (var m in submodules)
+            await Parallel.ForEachAsync(
+                submodules,
+                new ParallelOptions { MaxDegreeOfParallelism = MAX_PARALLEL_LOCAL_QUERIES },
+                async (m, _) =>
             {
                 var tags = await ReadOwnTagsAsync(m.Path).ConfigureAwait(false);
                 m.LockedVersion = NameOf(m.LockedSHA, tags);
                 m.CheckedOutVersion = NameOf(m.CheckedOutSHA, tags);
-            }
+            }).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -281,13 +303,9 @@ namespace SourceGit.Commands
             if (!Directory.Exists(sub))
                 return tagBySha;
 
-            var saved = WorkingDirectory;
-            WorkingDirectory = sub;
-
-            Args = "for-each-ref --format=%(refname:short)%09%(objectname)%09%(*objectname) refs/tags refs/heads";
-            var rs = await ReadToEndAsync().ConfigureAwait(false);
-
-            WorkingDirectory = saved;
+            var rs = await RunGitAsync(
+                sub,
+                "for-each-ref --format=%(refname:short)%09%(objectname)%09%(*objectname) refs/tags refs/heads").ConfigureAwait(false);
 
             if (!rs.IsSuccess)
                 return tagBySha;
@@ -323,10 +341,13 @@ namespace SourceGit.Commands
         /// </summary>
         private async Task ResolveLockedVersionsRemotelyAsync(List<Models.Submodule> submodules)
         {
-            foreach (var m in submodules)
+            await Parallel.ForEachAsync(
+                submodules,
+                new ParallelOptions { MaxDegreeOfParallelism = MAX_PARALLEL_REMOTE_QUERIES },
+                async (m, _) =>
             {
                 if (string.IsNullOrEmpty(m.LockedSHA) || Models.Submodule.IsTagName(m.LockedVersion))
-                    continue;
+                    return;
 
                 // Require an actual repository, not just a directory: a clone without
                 // --recurse-submodules leaves an empty folder where the submodule would go,
@@ -334,19 +355,15 @@ namespace SourceGit.Commands
                 var sub = System.IO.Path.Combine(_repo, m.Path);
                 var subGit = System.IO.Path.Combine(sub, ".git");
                 if (Directory.Exists(subGit) || File.Exists(subGit))
-                    continue;
+                    return;
 
-                var url = ResolveRemoteUrl(m);
+                var url = await ResolveRemoteUrlAsync(m).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(url))
-                    continue;
+                    return;
 
                 try
                 {
-                    var runner = new Batch.ProcessBatchGitRunner();
-                    var probe = new Batch.LsRemoteProbe(runner);
-
-                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-                    var refs = await probe.ListRemoteRefsAsync(url, deadline.Token).ConfigureAwait(false);
+                    var refs = await GetRemoteRefsAsync(url).ConfigureAwait(false);
 
                     var names = new List<string>();
                     foreach (var r in refs)
@@ -365,14 +382,14 @@ namespace SourceGit.Commands
                 {
                     // Keep the short SHA.
                 }
-            }
+            }).ConfigureAwait(false);
         }
 
         /// <summary>
         /// The submodule's URL, with a relative one resolved against this repository's origin the
         /// same way git resolves it. `.gitmodules` commonly says `../child-b.git`.
         /// </summary>
-        private string ResolveRemoteUrl(Models.Submodule m)
+        private async Task<string> ResolveRemoteUrlAsync(Models.Submodule m)
         {
             if (string.IsNullOrEmpty(m.URL))
                 return string.Empty;
@@ -380,15 +397,7 @@ namespace SourceGit.Commands
             if (!m.URL.StartsWith("./", StringComparison.Ordinal) && !m.URL.StartsWith("../", StringComparison.Ordinal))
                 return m.URL;
 
-            var saved = Args;
-            Args = "config --get remote.origin.url";
-            var rs = ReadToEndAsync().GetAwaiter().GetResult();
-            Args = saved;
-
-            if (!rs.IsSuccess)
-                return string.Empty;
-
-            var origin = rs.StdOut.Trim();
+            var origin = await GetOriginUrlAsync().ConfigureAwait(false);
             if (origin.Length == 0)
                 return string.Empty;
 
@@ -418,6 +427,38 @@ namespace SourceGit.Commands
             return dir;
         }
 
+        private async Task<Command.Result> RunGitAsync(string workingDirectory, string args)
+        {
+            var command = new StatelessGitCommand(workingDirectory, args);
+            return await command.RunAsync().ConfigureAwait(false);
+        }
+
+        private async Task<string> GetOriginUrlAsync()
+        {
+            var task = OriginUrlCache.GetOrAdd(
+                Batch.BatchRequest.Normalize(_repo),
+                path => RunGitAsync(path, "config --get remote.origin.url")
+                    .ContinueWith(t => t.Result.IsSuccess ? t.Result.StdOut.Trim() : string.Empty));
+
+            return await task.ConfigureAwait(false);
+        }
+
+        private async Task<IReadOnlyList<Batch.RemoteRef>> GetRemoteRefsAsync(string url)
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (RemoteRefCache.TryGetValue(url, out var cached) &&
+                now - cached.At < RemoteRefCacheLifetime)
+                return cached.Refs;
+
+            var runner = new Batch.ProcessBatchGitRunner();
+            var probe = new Batch.LsRemoteProbe(runner);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var refs = await probe.ListRemoteRefsAsync(url, deadline.Token).ConfigureAwait(false);
+
+            RemoteRefCache[url] = (now, refs);
+            return refs;
+        }
+
         private static string NameOf(string sha, Dictionary<string, List<string>> tagBySha)
         {
             if (string.IsNullOrEmpty(sha))
@@ -443,5 +484,17 @@ namespace SourceGit.Commands
         private readonly string _repo;
         private readonly string _parentPath;
         private readonly int _depth;
+
+        private sealed class StatelessGitCommand : Command
+        {
+            public StatelessGitCommand(string workingDirectory, string args)
+            {
+                Context = workingDirectory ?? string.Empty;
+                WorkingDirectory = workingDirectory;
+                Args = args;
+            }
+
+            public Task<Result> RunAsync() => base.ReadToEndAsync();
+        }
     }
 }

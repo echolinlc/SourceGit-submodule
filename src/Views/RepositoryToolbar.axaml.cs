@@ -538,7 +538,7 @@ namespace SourceGit.Views
         /// folder, so every repository in it is included; a plain repository tab covers just
         /// the repository it shows.
         /// </summary>
-        private void OnBatchModify(object sender, RoutedEventArgs e)
+        private void OnBatchPull(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
 
@@ -549,17 +549,29 @@ namespace SourceGit.Views
             if (targets.Count == 0)
                 targets = [repo.FullPath];
 
-            OpenBatchWizard(targets);
+            OpenBatchPull(targets);
         }
 
-        private void OpenBatchWizard(System.Collections.Generic.List<string> targets)
+        private void OpenBatchPull(System.Collections.Generic.List<string> targets)
         {
             var page = this.FindAncestorOfType<LauncherPage>();
             if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
                 return;
 
-            var wizard = new ViewModels.BatchOperation(targets);
+            var wizard = new ViewModels.BatchPull(targets);
             ctx.Popup = wizard;
             _ = wizard.LoadAsync();
-        }    }
+        }
+
+        private void OnBatchCommit(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+
+            var page = this.FindAncestorOfType<LauncherPage>();
+            if (page is not { DataContext: ViewModels.LauncherPage ctx } || !ctx.CanCreatePopup())
+                return;
+
+            ctx.Popup = new ViewModels.BatchCommit();
+        }
+    }
 }

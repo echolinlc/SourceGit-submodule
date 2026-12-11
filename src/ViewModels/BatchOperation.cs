@@ -208,6 +208,7 @@ namespace SourceGit.ViewModels
     {
         public string Repo { get; init; } = string.Empty;
         public string Item { get; init; } = string.Empty;
+        public string Source { get; init; } = string.Empty;
         public string Level { get; init; } = string.Empty;
         public string Current { get; init; } = string.Empty;
 
@@ -242,6 +243,8 @@ namespace SourceGit.ViewModels
                             (string.IsNullOrEmpty(Level) || Level == "—" ? "" : $" (L{Level})");
 
                 var notes = new List<string>();
+                if (!string.IsNullOrEmpty(Source))
+                    notes.Add($"来源：{Source}");
                 if (string.IsNullOrEmpty(CurrentVersion) && !string.IsNullOrEmpty(Current))
                     notes.Add("当前值无对应标签/分支");
                 if (!string.IsNullOrEmpty(Reason) && Status != "Ready")
@@ -638,20 +641,21 @@ namespace SourceGit.ViewModels
                     {
                         var subRefs = await SafeRefsAsync(probe, ResolveRemoteUrl(sub.Url, snapshot.UpstreamUrl));
                         _refsByItem[BatchRequest.IdentityKey(snapshot.Path, sub.Path)] = subRefs;
-                        var choices = BuildChoices(subRefs);
+                        var itemChoices = BuildChoices(subRefs);
+                        var nameChoices = BuildChoices(subRefs, includeFollowParent: true);
 
                         foreach (var item in Items)
                         {
                             if (string.Equals(item.RepoPath, snapshot.Path, StringComparison.OrdinalIgnoreCase) &&
                                 string.Equals(item.SubmodulePath, sub.Path, StringComparison.OrdinalIgnoreCase))
-                                item.Choices = choices;
+                                item.Choices = itemChoices;
                         }
 
                         foreach (var name in Names)
                         {
                             if (string.Equals(name.Name, sub.Name, StringComparison.OrdinalIgnoreCase) &&
                                 (name.Choices == null || name.Choices.Count <= 1))
-                                name.Choices = choices;
+                                name.Choices = nameChoices;
                         }
                     }
                 }
@@ -677,9 +681,9 @@ namespace SourceGit.ViewModels
             try
             {
                 ProgressDescription = "分析中…";
+                var request = BuildRequest();
                 var (_, probe) = CreateTools();
 
-                var request = BuildRequest();
                 var plan = await BatchPlanner.PlanAsync(request, _snapshots, probe, _cache, CancellationToken.None);
 
                 Preview.Clear();
@@ -689,6 +693,9 @@ namespace SourceGit.ViewModels
                     {
                         Repo = item.RepoName,
                         Item = item.IsParent ? "（父自身）" : item.SubmodulePath,
+                        Source = item.IsParent
+                            ? "父仓库目标"
+                            : (IsByNameMode ? "按名称统一" : "逐仓库指定"),
                         Level = item.IsParent ? "—" : item.Depth.ToString(),
                         Current = item.CurrentSha,
                         CurrentVersion = VersionNameFor(BatchRequest.IdentityKey(item.RepoPath, item.SubmodulePath), item.CurrentSha),
@@ -734,6 +741,7 @@ namespace SourceGit.ViewModels
                 }
 
                 _plan = plan;
+                _previewRequest = request;
                 OnPropertyChanged(nameof(HasPreview));
                 PreviewSummary = plan.Summary() + (plan.CanExecute ? "  ·  可执行" : "  ·  ✗ 被阻止");
                 ProgressDescription = plan.CanExecute ? "预览已生成，确认后执行" : "存在无法解析项，已阻止执行";
@@ -753,7 +761,7 @@ namespace SourceGit.ViewModels
                 return;
             }
 
-            if (_plan == null || !_plan.CanExecute)
+            if (_plan == null || !_plan.CanExecute || !LocalRequestMatchesPreview())
             {
                 await AnalyzeAsync();
                 if (_plan == null || !_plan.CanExecute)
@@ -1008,6 +1016,9 @@ namespace SourceGit.ViewModels
         /// <summary>The first entry of every version selector: it means "the remote's branch".</summary>
         public const string LatestLabel = "最新（拉取最新提交）";
 
+        /// <summary>The first entry in by-name mode: every same-name submodule keeps its parent lock.</summary>
+        public const string FollowParentLabel = "跟随父级锁定值";
+
         /// <summary>
         /// Shown INSIDE the version box while nothing is chosen — not an entry in the list.
         /// Leaving a submodule blank keeps the value locked by the parent's chosen version.
@@ -1029,6 +1040,8 @@ namespace SourceGit.ViewModels
             var value = text.Trim();
             if (value.StartsWith("不填", StringComparison.Ordinal))
                 return string.Empty;      // 不填：不作为版本下发，交给默认规则
+            if (value == FollowParentLabel)
+                return string.Empty;
             if (value == LatestLabel)
                 return BatchRequest.LatestSentinel;
             if (value.StartsWith(BranchPrefix, StringComparison.Ordinal))
@@ -1041,9 +1054,12 @@ namespace SourceGit.ViewModels
         }
 
         /// <summary>Builds a selector's entries from a remote's refs.</summary>
-        private static ObservableCollection<string> BuildChoices(IReadOnlyList<Batch.RemoteRef> refs)
+        private static ObservableCollection<string> BuildChoices(IReadOnlyList<Batch.RemoteRef> refs, bool includeFollowParent = false)
         {
-            var list = new ObservableCollection<string> { LatestLabel };
+            var list = new ObservableCollection<string>();
+            if (includeFollowParent)
+                list.Add(FollowParentLabel);
+            list.Add(LatestLabel);
             if (refs == null)
                 return list;
 
@@ -1208,6 +1224,13 @@ namespace SourceGit.ViewModels
         /// <summary>Pushes the commits a direct dry run produced.</summary>
         public async Task ConfirmDirectPushAsync()
         {
+            if (!RequestMatchesPreview(_directPreviewRequest))
+            {
+                Results.Add("设置已变更，先重新预演；确认界面里的版本就是将要推送的版本。");
+                await ExecuteDirectAsync(false);
+                return;
+            }
+
             await ExecuteDirectAsync(true);
         }
 
@@ -1249,7 +1272,10 @@ namespace SourceGit.ViewModels
                 }
 
                 var request = BuildRequest();
+                var directPreviewRequest = BuildRequest();
                 request.Repositories = [.. snapshots.ConvertAll(s => s.Path)];
+                _previewRequest = request;
+                _directPreviewRequest = directPreviewRequest;
 
                 var plan = await BatchPlanner.PlanAsync(request, snapshots, probe, _cache, CancellationToken.None);
                 if (!plan.CanExecute)
@@ -1314,6 +1340,72 @@ namespace SourceGit.ViewModels
         private static string ShortSha(string sha) =>
             string.IsNullOrEmpty(sha) ? "-" : (sha.Length > 7 ? sha.Substring(0, 7) : sha);
 
+        /// <summary>
+        /// A preview only authorises the request it was made from. This closes the gap
+        /// where settings are changed after the preview but before confirm/execute.
+        /// </summary>
+        private bool RequestMatchesPreview(BatchRequest expected)
+        {
+            if (expected == null)
+                return false;
+
+            var current = BuildRequest();
+            return SameRepositories(expected.Repositories, current.Repositories) &&
+                   SameNames(expected.SubmoduleNames, current.SubmoduleNames) &&
+                   expected.Operation == current.Operation &&
+                   expected.CheckoutMode == current.CheckoutMode &&
+                   expected.VersionMode == current.VersionMode &&
+                   expected.ParentRevision == current.ParentRevision &&
+                   expected.TagAfterLock == current.TagAfterLock &&
+                   SameStringMap(expected.VersionByName, current.VersionByName) &&
+                   SameStringMap(expected.VersionByPath, current.VersionByPath) &&
+                   SameStringMap(expected.ParentRevisionByRepo, current.ParentRevisionByRepo) &&
+                   SameBumpMap(expected.TagBumpByRepo, current.TagBumpByRepo);
+        }
+
+        private bool LocalRequestMatchesPreview() => RequestMatchesPreview(_previewRequest);
+
+        private static bool SameRepositories(List<string> a, List<string> b)
+        {
+            return a.Count == b.Count && a.Zip(b, (x, y) => string.Equals(
+                BatchRequest.Normalize(x), BatchRequest.Normalize(y), StringComparison.OrdinalIgnoreCase)).All(v => v);
+        }
+
+        private static bool SameNames(IReadOnlyList<string> a, IReadOnlyList<string> b)
+        {
+            return a.Count == b.Count && a.Zip(b, (x, y) => string.Equals(
+                x, y, StringComparison.OrdinalIgnoreCase)).All(v => v);
+        }
+
+        private static bool SameStringMap(Dictionary<string, string> a, Dictionary<string, string> b)
+        {
+            if (a.Count != b.Count)
+                return false;
+
+            foreach (var kv in a)
+            {
+                if (!b.TryGetValue(kv.Key, out var value) ||
+                    !string.Equals(kv.Value, value, StringComparison.Ordinal))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool SameBumpMap(Dictionary<string, VersionBump> a, Dictionary<string, VersionBump> b)
+        {
+            if (a.Count != b.Count)
+                return false;
+
+            foreach (var kv in a)
+            {
+                if (!b.TryGetValue(kv.Key, out var value) || kv.Value != value)
+                    return false;
+            }
+
+            return true;
+        }
+
         private (BatchSnapshotBuilder Builder, IBatchProbe Probe) CreateTools()
         {
             var runner = CreateRunner();
@@ -1359,6 +1451,8 @@ namespace SourceGit.ViewModels
         private BatchObjectCache _cache;
         private LsRemoteProbe _probe;
         private BatchPlan _plan;
+        private BatchRequest _previewRequest;
+        private BatchRequest _directPreviewRequest;
         private BatchReport _report;
         private bool _loaded;
         private bool _executed;

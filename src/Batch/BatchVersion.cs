@@ -281,5 +281,48 @@ namespace SourceGit.Batch
 
             return result;
         }
+
+        public static string MakePrerelease(
+            VersionNumber latest,
+            IEnumerable<TagRef> existingTags,
+            VersionBump bump,
+            string channel)
+        {
+            if (latest == null || string.IsNullOrWhiteSpace(channel))
+                return string.Empty;
+
+            var baseVersion = Bump(latest, bump);
+            if (baseVersion == null)
+                return string.Empty;
+
+            var prefix = $"{baseVersion.Major}.{baseVersion.Minor}.{baseVersion.Patch}-{channel}";
+            var next = existingTags?
+                .Select(t => VersionParser.Parse(t.Name))
+                .Where(v => v != null && v.Major == baseVersion.Major &&
+                            v.Minor == baseVersion.Minor && v.Patch == baseVersion.Patch)
+                .Select(v => v.Suffix)
+                .Where(s => s.StartsWith($"-{channel}.", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(s, $"-{channel}", StringComparison.OrdinalIgnoreCase))
+                .Select(s =>
+                {
+                    var value = s.TrimStart('-');
+                    var dot = value.IndexOf('.');
+                    return dot < 0 ? "0" : value[(dot + 1)..];
+                })
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+                .DefaultIfEmpty(0)
+                .Max() + 1;
+
+            return $"{baseVersion.ToString()}-{channel}.{next}";
+        }
+
+        public static string FinalizePrerelease(VersionNumber latest)
+        {
+            if (latest == null || string.IsNullOrEmpty(latest.Suffix))
+                return string.Empty;
+
+            return $"{latest.Prefix}{latest.Major}.{latest.Minor}.{latest.Patch}";
+        }
     }
 }

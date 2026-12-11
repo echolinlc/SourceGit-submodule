@@ -41,8 +41,17 @@
           <Button Grid.Column="1" Height="28" Margin="6,0,0,0" Content="检索" Click="OnDiscover"/>
         </Grid>
 
+        <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsRemoteMode}" Margin="0,0,0,0">
+          <TextBox Grid.Column="0" Height="28" Margin="0,0,6,0" Padding="6,0"
+                   VerticalContentAlignment="Center" Watermark="用户名"
+                   Text="{Binding RemoteUser, Mode=TwoWay}"/>
+          <TextBox Grid.Column="1" Height="28" Padding="6,0"
+                   VerticalContentAlignment="Center" Watermark="密码"
+                   PasswordChar="*" Text="{Binding RemotePassword, Mode=TwoWay}"/>
+        </Grid>
+
         <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
-                   Text="凭据沿用 git 已保存的，无需手输。"/>
+                   Text="可手输用户名/密码；留空时沿用 git 已保存凭据。"/>
 
         <TextBlock Classes="bold" Margin="0,4,0,0" Text="后续方式"/>
         <RadioButton GroupName="mode" Content="仅展示（不下载，先看看有哪些仓库）"

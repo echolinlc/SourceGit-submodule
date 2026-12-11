@@ -42,63 +42,76 @@ namespace SourceGit.Batch
                 .ToList();
 
             var done = 0;
-            foreach (var group in groups)
+            var gate = new SemaphoreSlim(Math.Min(4, Math.Max(1, groups.Count)), Math.Min(4, Math.Max(1, groups.Count)));
+            var tasks = groups.Select(async (group, index) =>
             {
-                var items = group.ToList();
-                var result = new BatchRepoResult
-                {
-                    RepoPath = group.Key,
-                    RepoName = items[0].RepoName,
-                };
-                report.Results.Add(result);
-
-                progress?.Report(new BatchProgress
-                {
-                    Phase = BatchPhase.Execute,
-                    RepoPath = group.Key,
-                    Detail = "执行中",
-                    Completed = done,
-                    Total = groups.Count,
-                });
-
-                var tagPlan = plan.TagPlans.FirstOrDefault(t =>
-                    string.Equals(t.RepoPath, group.Key, StringComparison.OrdinalIgnoreCase));
-
-                var heads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
-                    await ExecuteRepositoryAsync(result, items, request, heads, tagPlan, cancellationToken).ConfigureAwait(false);
-                    if (result.Changes.Count == 0 && result.Commits.Count == 0)
+                    var items = group.ToList();
+                    var result = new BatchRepoResult
                     {
-                        result.Status = BatchRepoStatus.Skipped;
-                        result.Message = "无变化";
-                    }
-                    else
-                    {
-                        result.Status = BatchRepoStatus.Success;
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception e)
-                {
-                    result.Status = BatchRepoStatus.Failed;
-                    result.Message = e.Message;
-                    result.RolledBack = await RollbackAsync(items, heads, result, cancellationToken).ConfigureAwait(false);
-                }
+                        RepoPath = group.Key,
+                        RepoName = items[0].RepoName,
+                    };
 
-                done++;
-                progress?.Report(new BatchProgress
+                    progress?.Report(new BatchProgress
+                    {
+                        Phase = BatchPhase.Execute,
+                        RepoPath = group.Key,
+                        Detail = "执行中",
+                        Completed = Volatile.Read(ref done),
+                        Total = groups.Count,
+                    });
+
+                    var tagPlan = plan.TagPlans.FirstOrDefault(t =>
+                        string.Equals(t.RepoPath, group.Key, StringComparison.OrdinalIgnoreCase));
+
+                    var heads = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        await ExecuteRepositoryAsync(result, items, request, heads, tagPlan, cancellationToken).ConfigureAwait(false);
+                        if (result.Changes.Count == 0 && result.Commits.Count == 0)
+                        {
+                            result.Status = BatchRepoStatus.Skipped;
+                            result.Message = "无变化";
+                        }
+                        else
+                        {
+                            result.Status = BatchRepoStatus.Success;
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception e)
+                    {
+                        result.Status = BatchRepoStatus.Failed;
+                        result.Message = e.Message;
+                        result.RolledBack = await RollbackAsync(items, heads, result, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    var completed = Interlocked.Increment(ref done);
+                    progress?.Report(new BatchProgress
+                    {
+                        Phase = BatchPhase.Execute,
+                        RepoPath = group.Key,
+                        Detail = result.Status.ToString(),
+                        Completed = completed,
+                        Total = groups.Count,
+                    });
+
+                    return result;
+                }
+                finally
                 {
-                    Phase = BatchPhase.Execute,
-                    RepoPath = group.Key,
-                    Detail = result.Status.ToString(),
-                    Completed = done,
-                    Total = groups.Count,
-                });
-            }
+                    gate.Release();
+                }
+            }).ToArray();
+
+            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+            report.Results.AddRange(results);
 
             await VerifyAsync(plan, request, report, progress, cancellationToken).ConfigureAwait(false);
             report.Summarize();
@@ -129,7 +142,20 @@ namespace SourceGit.Batch
             // 1) the parent repository itself ("所有更新含父自身")
             var parent = items.FirstOrDefault(i => i.IsParent);
             if (parent is { Status: BatchItemStatus.Ready })
-                await UpdateParentAsync(parent, cancellationToken).ConfigureAwait(false);
+            {
+                await UpdateParentAsync(parent, request, cancellationToken).ConfigureAwait(false);
+
+                if (!string.Equals(parent.CurrentSha, parent.TargetSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Changes.Insert(0, new BatchChange
+                    {
+                        ContainerPath = parent.RepoPath,
+                        DisplayPath = "（父仓库）",
+                        OldSha = parent.CurrentSha,
+                        NewSha = parent.TargetSha,
+                    });
+                }
+            }
 
             // 2) submodules, deepest first
             var allSubItems = items
@@ -256,7 +282,10 @@ namespace SourceGit.Batch
             }
         }
 
-        private async Task UpdateParentAsync(BatchPlanItem parent, CancellationToken cancellationToken)
+        private async Task UpdateParentAsync(
+            BatchPlanItem parent,
+            BatchRequest request,
+            CancellationToken cancellationToken)
         {
             var repo = parent.RepoPath;
             var fetch = await _git.RunAsync(repo, "fetch --prune --tags", cancellationToken).ConfigureAwait(false);
@@ -270,9 +299,18 @@ namespace SourceGit.Batch
 
             if (isLatest && !string.IsNullOrEmpty(branch))
             {
-                var merge = await _git.RunAsync(repo, $"merge --ff-only {parent.TargetSha}", cancellationToken).ConfigureAwait(false);
-                if (!merge.Ok)
-                    throw new BatchStepException($"快进失败: {merge.Error}");
+                if (request.UseRebase)
+                {
+                    var rebase = await _git.RunAsync(repo, $"rebase {parent.TargetSha}", cancellationToken).ConfigureAwait(false);
+                    if (!rebase.Ok)
+                        throw new BatchStepException($"rebase 失败: {rebase.Error}");
+                }
+                else
+                {
+                    var merge = await _git.RunAsync(repo, $"merge --ff-only {parent.TargetSha}", cancellationToken).ConfigureAwait(false);
+                    if (!merge.Ok)
+                        throw new BatchStepException($"快进失败: {merge.Error}");
+                }
             }
             else
             {
@@ -388,7 +426,6 @@ namespace SourceGit.Batch
             CancellationToken cancellationToken)
         {
             var ok = true;
-            var cleanupWarned = false;
             var repoPath = items[0].RepoPath;
             var containers = ContainersOf(items).OrderByDescending(c => DepthOfContainer(c, repoPath)).ToList();
 
@@ -437,8 +474,6 @@ namespace SourceGit.Batch
                 // anything actually being left changed. Reporting a failed rollback in that case
                 // told the user the repository was in a worse state than it really was.
                 var cleanup = await _git.RunAsync(container, "checkout -- .", cancellationToken).ConfigureAwait(false);
-                if (!cleanup.Ok)
-                    cleanupWarned = true;
             }
 
             // Put submodule working trees back where they were.
@@ -477,23 +512,36 @@ namespace SourceGit.Batch
             // so a container legitimately ends up past TargetSha. In that case the
             // target still counts as reached when it is an ancestor of the final state.
             var locking = plan.Operation.IsLock();
-
-            foreach (var item in expected)
+            var verificationGate = new SemaphoreSlim(8, 8);
+            var checks = await Task.WhenAll(expected.Select(async item =>
             {
-                var actual = await ReadActualAsync(item, request, cancellationToken).ConfigureAwait(false);
-                var matched = string.Equals(actual, item.TargetSha, StringComparison.OrdinalIgnoreCase);
-
-                if (!matched && locking && !string.IsNullOrEmpty(item.TargetSha) && !string.IsNullOrEmpty(actual))
+                await verificationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
                 {
-                    var dir = item.IsParent
-                        ? item.RepoPath
-                        : BatchRequest.CombinePath(item.RepoPath, item.SubmodulePath);
+                    var actual = await ReadActualAsync(item, request, cancellationToken).ConfigureAwait(false);
+                    var matched = string.Equals(actual, item.TargetSha, StringComparison.OrdinalIgnoreCase);
 
-                    if (Directory.Exists(dir))
-                        matched = await IsAncestorAsync(dir, item.TargetSha, actual, cancellationToken).ConfigureAwait(false);
+                    if (!matched && locking && !string.IsNullOrEmpty(item.TargetSha) && !string.IsNullOrEmpty(actual))
+                    {
+                        var dir = item.IsParent
+                            ? item.RepoPath
+                            : BatchRequest.CombinePath(item.RepoPath, item.SubmodulePath);
+
+                        if (Directory.Exists(dir))
+                            matched = await IsAncestorAsync(dir, item.TargetSha, actual, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    return (Item: item, Actual: actual, Matched: matched);
                 }
+                finally
+                {
+                    verificationGate.Release();
+                }
+            })).ConfigureAwait(false);
 
-                if (matched)
+            foreach (var check in checks)
+            {
+                if (check.Matched)
                 {
                     verified++;
                 }
@@ -501,24 +549,34 @@ namespace SourceGit.Batch
                 {
                     report.VerifyFailures.Add(new BatchVerifyFailure
                     {
-                        RepoPath = item.RepoPath,
-                        DisplayPath = item.IsParent ? "（父自身）" : item.SubmodulePath,
-                        Expected = item.TargetSha,
-                        Actual = actual ?? "(missing)",
+                        RepoPath = check.Item.RepoPath,
+                        DisplayPath = check.Item.IsParent ? "（父自身）" : check.Item.SubmodulePath,
+                        Expected = check.Item.TargetSha,
+                        Actual = check.Actual ?? "(missing)",
                     });
                 }
             }
 
             // A tag is only correct if it exists and points at the lock commit.
-            foreach (var tagPlan in plan.TagPlans)
+            var tagChecks = await Task.WhenAll(plan.TagPlans.Select(async tagPlan =>
             {
                 var name = tagPlan.ResolvedTag;
                 if (string.IsNullOrEmpty(name))
+                    return (RepoPath: tagPlan.RepoPath, Name: string.Empty, Head: string.Empty, Tagged: string.Empty);
+
+                var head = await RevParseAsync(tagPlan.RepoPath, "HEAD", cancellationToken).ConfigureAwait(false);
+                var tagged = await RevParseAsync(tagPlan.RepoPath, $"refs/tags/{name}", cancellationToken).ConfigureAwait(false);
+                return (RepoPath: tagPlan.RepoPath, Name: name, Head: head, Tagged: tagged);
+            })).ConfigureAwait(false);
+
+            foreach (var check in tagChecks)
+            {
+                if (string.IsNullOrEmpty(check.Name))
                     continue;
 
                 expectedCount++;
-                var head = await RevParseAsync(tagPlan.RepoPath, "HEAD", cancellationToken).ConfigureAwait(false);
-                var tagged = await RevParseAsync(tagPlan.RepoPath, $"refs/tags/{name}", cancellationToken).ConfigureAwait(false);
+                var head = check.Head;
+                var tagged = check.Tagged;
 
                 if (!string.IsNullOrEmpty(tagged) && tagged == head)
                 {
@@ -528,8 +586,8 @@ namespace SourceGit.Batch
                 {
                     report.VerifyFailures.Add(new BatchVerifyFailure
                     {
-                        RepoPath = tagPlan.RepoPath,
-                        DisplayPath = $"tag {name}",
+                        RepoPath = check.RepoPath,
+                        DisplayPath = $"tag {check.Name}",
                         Expected = head ?? "(head)",
                         Actual = string.IsNullOrEmpty(tagged) ? "(missing tag)" : tagged,
                     });

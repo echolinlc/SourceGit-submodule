@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -65,11 +66,32 @@ namespace SourceGit.Batch
                 await PlanSubmodulesAsync(plan, request, effective, target, recursive, probe, treeReader, cancellationToken).ConfigureAwait(false);
             }
 
+            DeduplicatePlanItems(plan);
+
             if (request.TagAfterLock)
                 BuildTagPlans(plan, request, byPath);
 
             plan.Recount();
             return plan;
+        }
+
+        /// <summary>
+        /// Prevents nested discovery and multiple selected batches from emitting the same
+        /// repository path + submodule path twice. The first resolvable item wins; this
+        /// also keeps change-set rows deterministic.
+        /// </summary>
+        private static void DeduplicatePlanItems(BatchPlan plan)
+        {
+            var deduplicated = plan.Items
+                .GroupBy(i => i.IdentityKey, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.FirstOrDefault(i =>
+                    i.Status == BatchItemStatus.Ready &&
+                    !string.IsNullOrEmpty(i.TargetSha)) ?? group.First())
+                .ToList();
+
+            plan.Items.Clear();
+            foreach (var item in deduplicated)
+                plan.Items.Add(item);
         }
 
         /// <summary>
@@ -374,7 +396,7 @@ namespace SourceGit.Batch
                         item.TargetSha = sub.CurrentSha;
                         item.Status = BatchItemStatus.NoChange;
                         item.Action = BatchItemAction.None;
-                        item.Reason = "沿用以父仓库所选版本锁定的值";
+                        item.Reason = "跟随父级锁定值";
                         plan.Items.Add(item);
                         continue;
                     }
@@ -531,7 +553,7 @@ namespace SourceGit.Batch
                             item.TargetSha = child.CurrentSha;
                             item.Status = BatchItemStatus.NoChange;
                             item.Action = BatchItemAction.None;
-                            item.Reason = "沿用以父仓库所选版本锁定的值";
+                            item.Reason = "跟随父级锁定值";
                             plan.Items.Add(item);
                             queue.Enqueue(item);
                             continue;
@@ -550,7 +572,7 @@ namespace SourceGit.Batch
                             item.TargetSha = child.CurrentSha;
                             item.Status = BatchItemStatus.NoChange;
                             item.Action = BatchItemAction.None;
-                            item.Reason = "沿用目标版本记录的 SHA";
+                            item.Reason = "跟随父级锁定值";
                             plan.Items.Add(item);
                             queue.Enqueue(item);
                             continue;
