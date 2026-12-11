@@ -14,6 +14,8 @@
 > [批量操作](#批量操作本分支新增)。
 > 新增功能的实现细节见本仓库提交历史（分支 `feature/batch-operations`）。
 
+简易操作说明：[批量操作快速说明](../docs/batch-operations-quickstart.md)。
+
 ## 批量操作（本分支新增）
 
 ### 1. 它解决什么问题

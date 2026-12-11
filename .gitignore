@@ -48,3 +48,4 @@ src/Properties/launchSettings.json
 
 # Local verification suites (kept out of the delivered fork on purpose)
 /test/
+/dotnet/
