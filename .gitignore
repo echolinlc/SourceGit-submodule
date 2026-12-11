@@ -45,7 +45,16 @@ SourceGit.app/
 build.command
 src/Properties/launchSettings.json
 *.lscache
-
-# Local verification suites (kept out of the delivered fork on purpose)
-/test/
 /dotnet/
+
+# Local build outputs
+/dist/
+
+# Test code is tracked; generated fixtures and local SDK archives are not.
+test/fixtures/
+test/logs/
+test/**/*.txt
+test/_p*/
+test/_poc*/
+test/dotnet-sdk.zip
+__pycache__/

@@ -1,0 +1,41 @@
+<Solution>
+  <Folder Name="/p1-planner/">
+    <Project Path="p1-planner/p1verify.csproj" />
+  </Folder>
+  <Folder Name="/p10-ui/">
+    <Project Path="p10-ui/p10uitest.csproj" />
+  </Folder>
+  <Folder Name="/p11-discovery/">
+    <Project Path="p11-discovery/p11verify.csproj" />
+  </Folder>
+  <Folder Name="/p12-direct/">
+    <Project Path="p12-direct/p12verify.csproj" />
+  </Folder>
+  <Folder Name="/p13-model/">
+    <Project Path="p13-model/p13verify.csproj" />
+  </Folder>
+  <Folder Name="/p14-two-stage/">
+    <Project Path="p14-two-stage/p14two.csproj" />
+  </Folder>
+  <Folder Name="/p15-batch-commit/">
+    <Project Path="p15-batch-commit/p15commit.csproj" />
+  </Folder>
+  <Folder Name="/p5-tag/">
+    <Project Path="p5-tag/p5verify.csproj" />
+  </Folder>
+  <Folder Name="/p6-matrix/">
+    <Project Path="p6-matrix/p6sweep.csproj" />
+  </Folder>
+  <Folder Name="/p7-nested/">
+    <Project Path="p7-nested/p7verify.csproj" />
+  </Folder>
+  <Folder Name="/p8-selection/">
+    <Project Path="p8-selection/p8verify.csproj" />
+  </Folder>
+  <Folder Name="/_p2verify/">
+    <Project Path="_p2verify/p2verify.csproj" />
+  </Folder>
+  <Project Path="../AvaloniaEdit/src/AvaloniaEdit.TextMate/AvaloniaEdit.TextMate.csproj" />
+  <Project Path="../AvaloniaEdit/src/AvaloniaEdit/AvaloniaEdit.csproj" />
+  <Project Path="../src/SourceGit.csproj" />
+</Solution>

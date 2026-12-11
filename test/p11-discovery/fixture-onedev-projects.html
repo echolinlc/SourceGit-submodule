@@ -1,0 +1,2120 @@
+<!doctype html>
+<html lang="en">
+<head><script type="text/javascript" src="/wicket/resource/org.apache.wicket.resource.jqueryresourcereference/jquery/jquery-3.7.1-ver-1790564695897.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.asset.bootstrap.bootstrapcssresourcereference/css/bootstrap.min-ver-1790560974539.css" />
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.asset.bootstrap.bootstrapcssresourcereference/css/bootstrap-custom-ver-1790560974539.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.bootstrap.bootstrapresourcereference/js/bootstrap.bundle.min-ver-1790560974554.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.textareacaretposition.textareacaretpositionresourcereference/textarea-caret-position-ver-1790560974918.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.align.alignresourcereference/jquery.align-ver-1790560974539.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.tippy.tippyresourcereference/popper.min-ver-1790560974918.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.tippy.tippyresourcereference/tippy.min-ver-1790560974918.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.autosize.autosizeresourcereference/autosize-ver-1790560974539.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.asset.perfectscrollbar.perfectscrollbarresourcereference/perfect-scrollbar-ver-1790560974871.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.perfectscrollbar.perfectscrollbarresourcereference/perfect-scrollbar.min-ver-1790560974872.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.cookies.cookiesresourcereference/cookies.min-ver-1790560974647.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.clipboard.clipboardresourcereference/clipboard.min-ver-1790560974554.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.page.base.basecssresourcereference/base-ver-1790560975609.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.page.base.baseresourcereference/base-ver-1790560975609.js"></script>
+<script type="text/javascript" src="/wicket/resource/org.apache.wicket.ajax.abstractdefaultajaxbehavior/res/js/wicket-ajax-jquery-ver-1790564695897.js"></script>
+<script type="text/javascript" id="wicket-ajax-base-url">
+/*<![CDATA[*/
+Wicket.Ajax.baseUrl="submodule-demo-project/~projects";
+/*]]>*/
+</script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.component.menu.menucssresourcereference/menu-ver-1790560975125.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.caret.caretresourcereference/jquery.caret-1.5.2-ver-1790560974554.js"></script>
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.asset.hotkeys.hotkeysresourcereference/jquery.hotkeys-ver-1790560974741.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.behavior.inputassist.inputassistresourcereference/input-assist-ver-1790560974944.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.behavior.inputassist.inputassistresourcereference/input-assist-ver-1790560974944.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.asset.dropdowntriangleindicator.dropdowntriangleindicatorcssresourcereference/dropdown-triangle-indicator-ver-1790560974647.css" />
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.component.project.list.projectlistcssresourcereference/project-list-ver-1790560975148.css" />
+
+	<meta charset="utf-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	
+	<meta name="Author" content="onedev.io" />
+	<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, shrink-to-fit=no">
+ 	<meta name="robots" content="">	
+	<link rel="icon" type="image/png" href="/~img/logo.png">	
+	<title>Overview - submodule-demo-project</title>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.page.layout.layoutresourcereference/layout-ver-1790560975622.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.page.layout.layoutresourcereference/layout-ver-1790560975622.js"></script>
+<meta name="og:title" content="submodule-demo-project" property="og:title" />
+<meta name="og:description" content="submodule-demo-project" property="og:description" />
+<meta name="og:image" content="http://zzsv:6610/avatars/project.png" property="og:image" />
+<meta name="og:url" content="http://zzsv:6610/submodule-demo-project" property="og:url" />
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.page.project.projectcssresourcereference/project-ver-1790560975726.css" />
+<script type="text/javascript" src="/wicket/resource/io.onedev.server.web.page.project.projectresourcereference/project-ver-1790560975726.js"></script>
+<link rel="stylesheet" type="text/css" href="/wicket/resource/io.onedev.server.web.page.project.overview.projectoverviewcssresourcereference/project-overview-ver-1790560975724.css" />
+<script type="text/javascript" src="/wicket/resource/org.apache.wicket.protocol.ws.api.wicketwebsocketjqueryresourcereference/wicket-websocket-jquery-ver-1790560975884.js"></script>
+<script type="text/javascript">
+/*<![CDATA[*/
+Wicket.Event.add(window, "domready", function(event) { 
+onedev.server.onDomReady('1796383547742', '/~icons-ver-1790564788725.svg', function (data) {
+var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-","m":"POST"};
+var params = [{"name":"data","value":data}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+}
+, [ ], 900000, {
+  "{0}s" : "{0}s",
+  "{0}d" : "{0}d",
+  "{0}h" : "{0}h",
+  "{0}m" : "{0}m"
+});;
+setTimeout('onedev.server.showSessionFeedback();', 1);;
+Wicket.Event.add('link1', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link3', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link4', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link5', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link6', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link7', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link8', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link9', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linka', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linkb', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linkc', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linkd', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linke', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('linkf', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link10', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link11', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link12', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link13', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link14', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link15', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link16', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link17', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link18', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link19', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1a', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1b', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1c', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1d', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1e', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link1f', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link20', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link21', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link22', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link23', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link24', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link25', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link26', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link27', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link28', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link29', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2a', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2b', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2c', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2d', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2e', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link2f', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link30', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link31', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link32', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link33', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link34', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link35', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link36', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link37', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link38', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link39', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link3a', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link3b', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-0-body-items-2-subMenu-items-22-link","c":"link3c","e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-0-body-items-2-subMenu-items-23-link","c":"link3d","e":"click","pd":true});;
+Wicket.Event.add('link3e', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link3f', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link40', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link41', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link42', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link43', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link44', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link45', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link46', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link47', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link48', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link49', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link4a', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link4b', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link4c', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link4d', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-1-body-items-7-subMenu-items-1-link","c":"link4e","e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-1-body-items-7-subMenu-items-2-link","c":"link4f","e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-1-body-items-7-subMenu-items-3-link","c":"link50","e":"click","pd":true});;
+Wicket.Event.add('link51', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link52', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link53', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link54', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link55', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link56', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link57', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link58', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link59', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link5a', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-1-body-items-8-subMenu-items-5-subMenu-items-1-link","c":"link5b","e":"click","pd":true});;
+Wicket.Event.add('link5c', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link5d', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link5e', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link5f', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link60', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link61', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link62', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link63', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link64', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link65', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link66', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link67', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link68', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Event.add('link69', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-menus-1-body-items-10-link","c":"link6a","e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-sidebar-checkUpdate","c":"checkUpdate6b","e":"click","pd":true});;
+$('#favorites6c').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-title-favorites","m":"POST","c":"favorites6c","dep":[function(attrs){return {mouseX: $('#favorites6c').data('mouseX'), mouseY: $('#favorites6c').data('mouseY')};}],"e":"click","pd":true});;
+Wicket.Event.add('link6d', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+$('#children6e').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-title-pathSegments-0-children","m":"POST","c":"children6e","dep":[function(attrs){return {mouseX: $('#children6e').data('mouseX'), mouseY: $('#children6e').data('mouseY')};}],"e":"click","pd":true});;
+Wicket.Event.add('compactProjectPath6f', 'click', function(event) { onedev.server.viewState.getFromViewAndSetToHistory();;});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-showCommandPalette","c":"showCommandPalette70","e":"click","pd":true});;
+$('#colorMode71').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-colorMode","m":"POST","c":"colorMode71","dep":[function(attrs){return {mouseX: $('#colorMode71').data('mouseX'), mouseY: $('#colorMode71').data('mouseY')};}],"e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-newVersionStatus","c":"newVersionStatus72","e":"click","pd":true});;
+$('#languageSelector73').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-languageSelector","m":"POST","c":"languageSelector73","dep":[function(attrs){return {mouseX: $('#languageSelector73').data('mouseX'), mouseY: $('#languageSelector73').data('mouseY')};}],"e":"click","pd":true});;
+$('#userInfo74').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-topbar-userInfo","m":"POST","c":"userInfo74","dep":[function(attrs){return {mouseX: $('#userInfo74').data('mouseX'), mouseY: $('#userInfo74').data('mouseY')};}],"e":"click","pd":true});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-summary-forkInfo-forkNow","c":"forkNow75","e":"click","pd":true});;
+$('#filter76').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-filter","m":"POST","c":"filter76","dep":[function(attrs){return {mouseX: $('#filter76').data('mouseX'), mouseY: $('#filter76').data('mouseY')};}],"e":"click","pd":true});;
+$('#orderBy77').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-orderBy","m":"POST","c":"orderBy77","dep":[function(attrs){return {mouseX: $('#orderBy77').data('mouseX'), mouseY: $('#orderBy77').data('mouseY')};}],"e":"click","pd":true});;
+$('#operations78').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-operations","m":"POST","c":"operations78","dep":[function(attrs){return {mouseX: $('#operations78').data('mouseX'), mouseY: $('#operations78').data('mouseY')};}],"e":"click","pd":true});;
+$('#importProjects79').on('click', function(e){  $(this).data('mouseX', e.pageX).data('mouseY', e.pageY);});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-importProjects","m":"POST","c":"importProjects79","dep":[function(attrs){return {mouseX: $('#importProjects79').data('mouseX'), mouseY: $('#importProjects79').data('mouseY')};}],"e":"click","pd":true});;
+onedev.server.inputassist.onDomReady('input7a', function (type,input,caret,event) {
+var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-query-input","m":"POST","c":"input7a","ch":"input-assist|d"};
+var params = [{"name":"type","value":type},{"name":"input","value":input},{"name":"caret","value":caret},{"name":"event","value":event}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+}
+, false, {
+  "activeHelp" : "<span class='keycap'>Tab<\/span> or <span class='keycap'>Enter<\/span> to complete.",
+  "inactiveHelp" : "<span class='keycap'>Tab<\/span> to complete."
+}, true);;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.1-children-body-query-input","m":"POST","c":"input7a","e":"clear"});;
+Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-query-submit","m":"POST","c":"submit7c","f":"query7b","sc":"p::submit","e":"click","pd":true});;
+$('#checkbox7d').change(function() {
+  var checked = this.checked;
+  var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-1-cells-1-cell","m":"POST","c":"cell7e"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+});
+;
+$('#path7f').click(function(e) {
+  if (!e.ctrlKey && !e.metaKey) {
+    Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-1-cells-2-cell-path","c":"path7f","pre":[function(attrs){return onedev.server.form.confirmLeave();}]});
+    return false;
+  }
+});;
+$('#checkbox80').change(function() {
+  var checked = this.checked;
+  var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-2-cells-1-cell","m":"POST","c":"cell81"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+});
+;
+$('#path82').click(function(e) {
+  if (!e.ctrlKey && !e.metaKey) {
+    Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-2-cells-2-cell-path","c":"path82","pre":[function(attrs){return onedev.server.form.confirmLeave();}]});
+    return false;
+  }
+});;
+$('#checkbox83').change(function() {
+  var checked = this.checked;
+  var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-3-cells-1-cell","m":"POST","c":"cell84"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+});
+;
+$('#path85').click(function(e) {
+  if (!e.ctrlKey && !e.metaKey) {
+    Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-3-cells-2-cell-path","c":"path85","pre":[function(attrs){return onedev.server.form.confirmLeave();}]});
+    return false;
+  }
+});;
+$('#checkbox86').change(function() {
+  var checked = this.checked;
+  var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-4-cells-1-cell","m":"POST","c":"cell87"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+});
+;
+$('#path88').click(function(e) {
+  if (!e.ctrlKey && !e.metaKey) {
+    Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-4-cells-2-cell-path","c":"path88","pre":[function(attrs){return onedev.server.form.confirmLeave();}]});
+    return false;
+  }
+});;
+$('#checkbox89').change(function() {
+  var checked = this.checked;
+  var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-5-cells-1-cell","m":"POST","c":"cell8a"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+});
+;
+$('#path8b').click(function(e) {
+  if (!e.ctrlKey && !e.metaKey) {
+    Wicket.Ajax.ajax({"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-body-rows-5-cells-2-cell-path","c":"path8b","pre":[function(attrs){return onedev.server.form.confirmLeave();}]});
+    return false;
+  }
+});;
+$('#checkbox8c').prop('indeterminate', false);$('#checkbox8c').prop('checked', false);;
+$('#checkbox8c').change(function() {	var checked = this.checked;	$(this).closest('table').find('.row-selector input').each(function() {		if (!$(this).prop('disabled')) 			this.checked = checked;	});	var attrs = {"u":"/submodule-demo-project/~projects?0-1.0-children-body-body-projects-topToolbars-toolbars-1-headers-1-header-label","m":"POST","c":"label8d"};
+var params = [{"name":"checked","value":checked}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+});;
+var timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; var attrs = {"u":"/submodule-demo-project/~projects?0-1.2-"};
+var params = [{"name":"timezone","value":timezone}];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+;
+onedev.server.layout.onDomReady(function () {
+var attrs = {"u":"/submodule-demo-project/~projects?0-1.3-"};
+var params = [];
+attrs.ep = params.concat(attrs.ep || []);
+Wicket.Ajax.ajax(attrs);
+}
+, 'cmd-k to show command palette', 'ctrl-k to show command palette');;
+;(function(undefined) {
+	'use strict';
+
+	if (typeof(Wicket.WebSocket.appName) === "undefined") {
+		jQuery.extend(Wicket.WebSocket, { pageId: 0,  context: 'io.onedev.server.web.page.project.overview.ProjectOverviewPage', resourceName: '', connectionToken: '',
+			baseUrl: 'submodule-demo-project/~projects', contextPath: '', appName: 'DefaultWicketServlet',
+			port: 0, securePort: 0, filterPrefix: '', sessionId: 'node0rqsk66slho6nfor5wkzii78g31' });
+		Wicket.WebSocket.createDefaultConnection();
+	}
+})();
+;
+Wicket.Event.publish(Wicket.Event.Topic.AJAX_HANDLERS_BOUND);
+;});
+/*]]>*/
+</script>
+<script type="text/javascript">
+/*<![CDATA[*/
+Wicket.Event.add(window, "load", function(event) { 
+onedev.server.onWindowLoad();;
+onedev.server.layout.onLoad();;
+;});
+/*]]>*/
+</script>
+</head>
+<body>
+	<script type="application/javascript">$('html').addClass('ProjectOverviewPage ProjectPage LayoutPage  community-edition color-auto'); if ($('html').hasClass('color-auto') && window.matchMedia('(prefers-color-scheme: dark)').matches) $('html').addClass('dark-mode');</script>
+	
+	<div class="sidebar">
+		<div class="sidebar-header">
+			<a class="sidebar-brand" href="/">
+				
+	<img class="brand-logo" src="/~img/logo.png">
+
+				<span>OneDev</span>
+			</a>
+			<a href="#" class="sidebar-mini-toggle d-none d-lg-inline">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#expand3'></use></svg>
+</a>
+			<a href="#" class="sidebar-close d-lg-none">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#times'></use></svg>
+</a>
+		</div>
+		<div class="sidebar-body ps ps-scroll">
+			<div class="sidebar-menu">
+				
+				<div class="menu-body">
+		<div class="menu-item">
+			<a class="menu-link" id="link1" href="/~projects?query=roots" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#project'></use></svg>
+				
+				<span class="menu-text">
+					<span>Projects</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#grid'></use></svg>
+				
+				<span class="menu-text">
+					<span>Global Views</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link2" href="/~pulls?query=open" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Pull Requests</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link3" href="/~issues?query=%22State%22+is+%22Open%22" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Issues</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4" href="/~builds" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Builds</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link5" href="/~packages" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Packages</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link6" href="/~workspaces" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Workspaces</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#gear'></use></svg>
+				
+				<span class="menu-text">
+					<span>Administration</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link7" href="/~administration/settings/system" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>System Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link8" href="/~administration/settings/security" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Security Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>User Management</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link9" href="/~administration/users" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Users</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="linka" href="/~administration/invitations" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Invitations</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="linkb" href="/~administration/roles" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Role Management</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="linkc" href="/~administration/groups" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Group Management</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>External Authentication</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="linkd" href="/~administration/settings/authenticator" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Password Authenticator</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="linke" href="/~administration/settings/sso-providers" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Single Sign On</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>SSH &amp; GPG Keys</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="linkf" href="/~administration/settings/ssh-server-key" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>SSH Server Key</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link10" href="/~administration/settings/gpg-signing-key" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>GPG Signing Key</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link11" href="/~administration/settings/gpg-trusted-keys" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>GPG Trusted Keys</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Issue Settings</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link12" href="/~administration/settings/issue-fields" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Fields</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link13" href="/~administration/settings/issue-states" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>States</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link14" href="/~administration/settings/state-transitions" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>State Transitions</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link15" href="/~administration/settings/issue-boards" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Default Boards</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link16" href="/~administration/settings/issue-links" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Links</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link17" href="/~administration/settings/issue-templates" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Description Templates</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link18" href="/~administration/settings/commit-message-fix" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Commit Message Fix Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link19" href="/~administration/settings/external-issue-transformers" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>External Issue Transformers</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1a" href="/~administration/settings/check-issue-integrity" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Check Workflow Integrity</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1b" href="/~administration/settings/job-executors" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Job Executors</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1c" href="/~administration/settings/workspace-provisioners" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Workspace Provisioners</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1d" href="/~administration/agents" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Agents</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1e" href="/~administration/settings/mail-service" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Mail Service</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link1f" href="/~administration/settings/service-desk-setting" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Service Desk Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Email Templates</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link20" href="/~administration/settings/email-templates/issue-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Issue Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link21" href="/~administration/settings/email-templates/issue-notification-unsubscribed" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Issue Notification Unsubscribed</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link22" href="/~administration/settings/email-templates/service-desk-issue-opened" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Service Desk Issue Opened</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link23" href="/~administration/settings/email-templates/service-desk-issue-open-failed" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Service Desk Issue Open Failed</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link24" href="/~administration/settings/email-templates/pull-request-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Pull Request Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link25" href="/~administration/settings/email-templates/pull-request-notification-unsubscribed" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Pull Request Notification Unsubscribed</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link26" href="/~administration/settings/email-templates/build-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Build Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link27" href="/~administration/settings/email-templates/pack-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Package Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link28" href="/~administration/settings/email-templates/workspace-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Workspace Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link29" href="/~administration/settings/email-templates/commit-notification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Commit Notification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2a" href="/~administration/settings/email-templates/user-invitation" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>User Invitation</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2b" href="/~administration/settings/email-templates/email-verification" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Email Verification</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2c" href="/~administration/settings/email-templates/password-reset" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Password Reset</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2d" href="/~administration/settings/email-templates/alert" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>System Alert</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2e" href="/~administration/settings/alert" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Alert Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link2f" href="/~administration/labels" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Label Management</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link30" href="/~administration/settings/performance" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Performance Settings</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link31" href="/~administration/settings/groovy-scripts" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Groovy Scripts</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>AI Settings</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link32" href="/~administration/settings/lite-ai-model" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Lite Model</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link33" href="/~administration/settings/jev" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Jev</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link34" href="/~administration/settings/chat-prompts" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Builtin Chat Prompts</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link35" href="/~administration/settings/chat-preserve-days" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Chat Preserve Days</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link36" href="/~administration/settings/branding" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Branding</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>System Maintenance</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link37" href="/~administration/settings/backup" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Database Backup</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link38" href="/~administration/server-log" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Server Log</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link39" href="/~administration/server-information" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Server Information</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>缺陷</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link3a" href="/~administration/settings/%E7%89%88%E6%9C%AC%E7%BC%BA%E9%99%B7" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>版本缺陷</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link3b" href="/~administration/settings/%E7%BC%BA%E9%99%B7%E8%BF%BD%E6%BA%AF%E8%87%AA%E5%8A%A8%E5%8C%96" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>缺陷追溯自动化</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link3c" href="#" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span class="subscription-required">High Availability &amp; Scalability</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link3d" href="#" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span class="subscription-required">Audit Log</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link3e" href="/~administration/subscription-management" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Subscription Management</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div>
+	</div>
+			</div><div class="sidebar-menu">
+				<div class="menu-header">
+		<img class="menu-header-icon avatar" src="/avatars/project.png"></img>
+		<span class="menu-header-text">submodule-demo-project</span>
+		
+	</div>
+				<div class="menu-body">
+		<div class="menu-item">
+			<a class="menu-link active open" id="link3f" href="/submodule-demo-project" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#dashboard'></use></svg>
+				
+				<span class="menu-text">
+					<span>Overview</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#git'></use></svg>
+				
+				<span class="menu-text">
+					<span>Code</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link40" href="/submodule-demo-project/~files" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Files</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link41" href="/submodule-demo-project/~commits" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Commits</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link42" href="/submodule-demo-project/~branches" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Branches</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link43" href="/submodule-demo-project/~tags" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Tags</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link44" href="/submodule-demo-project/~code-comments?query=unresolved" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Code Comments</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link45" href="/submodule-demo-project/~compare" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Code Compare</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link46" href="/submodule-demo-project/~pulls?query=open" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#pull-request'></use></svg>
+				
+				<span class="menu-text">
+					<span>Pull Requests</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+				
+				<span class="menu-text">
+					<span>Issues</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link47" href="/submodule-demo-project/~issues?query=%22State%22+is+%22Open%22" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>List</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link48" href="/submodule-demo-project/~boards" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Boards</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link49" href="/submodule-demo-project/~iterations?state=open" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Iterations</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4a" href="/submodule-demo-project/~builds" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#play-circle'></use></svg>
+				
+				<span class="menu-text">
+					<span>Builds</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4b" href="/submodule-demo-project/~packages" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#package'></use></svg>
+				
+				<span class="menu-text">
+					<span>Packages</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4c" href="/submodule-demo-project/~wiki" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#wiki'></use></svg>
+				
+				<span class="menu-text">
+					<span>Wiki</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#stats'></use></svg>
+				
+				<span class="menu-text">
+					<span>Statistics</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link4d" href="/submodule-demo-project/~stats/code/contribs" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Code Contributions</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4e" href="#" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span class="subscription-required">Pull Request</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link4f" href="#" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span class="subscription-required">Issue</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link50" href="#" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span class="subscription-required">Build</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#sliders'></use></svg>
+				
+				<span class="menu-text">
+					<span>Settings</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link51" href="/submodule-demo-project/~settings/general" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>General</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link52" href="/submodule-demo-project/~settings/avatar-edit" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Edit Avatar</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Authorization</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link53" href="/submodule-demo-project/~settings/user-authorizations" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>By User</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link54" href="/submodule-demo-project/~settings/group-authorizations" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>By Group</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Code</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link55" href="/submodule-demo-project/~settings/branch-protection" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Branch Protection</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link56" href="/submodule-demo-project/~settings/tag-protection" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Tag Protection</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link57" href="/submodule-demo-project/~settings/code-analysis" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Code Analysis</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link58" href="/submodule-demo-project/~settings/git-pack-config" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Git Pack Config</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link59" href="/submodule-demo-project/~settings/pull-request" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Pull Request</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Issue</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link5a" href="/submodule-demo-project/~settings/issue/branch-prefix" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Branch Prefix</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link5b" href="#" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span class="subscription-required">State Transitions</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Build</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link5c" href="/submodule-demo-project/~settings/build/job-secrets" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Job Secrets</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link5d" href="/submodule-demo-project/~settings/build/job-properties" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Job Properties</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link5e" href="/submodule-demo-project/~settings/build/build-preserve-rules" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Build Preserve Rules</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link5f" href="/submodule-demo-project/~settings/build/default-fixed-issues-filter" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Default Fixed Issue Filters</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link60" href="/submodule-demo-project/~settings/workspace-spec" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Workspace Specs</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link61" href="/submodule-demo-project/~settings/build/cache-management" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Cache Management</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link62" href="/submodule-demo-project/~settings/wiki" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Wiki</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link menu-toggle" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>Notification</span>
+				</span>
+				<svg class="icon menu-arrow"><use xlink:href='/~icons-ver-1790564788725.svg#arrow'></use></svg>
+			</a>
+			<div class="menu-body" style="display:none;">
+		<div class="menu-item">
+			<a class="menu-link" id="link63" href="/submodule-demo-project/~settings/web-hooks" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Web Hooks</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link64" href="/submodule-demo-project/~settings/slack-notifications" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Slack Notifications</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link65" href="/submodule-demo-project/~settings/discord-notifications" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Discord Notifications</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link66" href="/submodule-demo-project/~settings/ntfy.sh-notifications" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>Ntfy.sh Notifications</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link67" href="/submodule-demo-project/~settings/ms-teams-notifications" style="padding-left: 55px;">
+				
+				<span class="menu-bullet menu-bullet-dot dot"></span>
+				<span class="menu-text">
+					<span>MS Teams Notifications</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link68" href="/submodule-demo-project/~settings/ai" style="padding-left: 40px;">
+				
+				<span class="menu-bullet menu-bullet-line"></span>
+				<span class="menu-text">
+					<span>AI</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+		</div><div class="menu-item">
+			<a class="menu-link" id="link69" href="/wicket/bookmarkable/io.onedev.server.plugin.impactscope.TraceCenterPage?project=submodule-demo-project" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#compass'></use></svg>
+				
+				<span class="menu-text">
+					<span>追溯中心</span>
+				</span>
+				
+			</a>
+			
+		</div><div class="menu-item">
+			<a class="menu-link" id="link6a" href="#" style="padding-left: 25px;">
+				<svg class="icon menu-icon"><use xlink:href='/~icons-ver-1790564788725.svg#audit'></use></svg>
+				
+				<span class="menu-text">
+					<span class="subscription-required">Audit Log</span>
+				</span>
+				
+			</a>
+			
+		</div>
+	</div>
+			</div>
+		</div>
+		<div class="sidebar-footer">
+			<a target="_blank" class="sidebar-version" href="https://onedev.io">OneDev 16.7.3</a>
+			<a href="https://onedev.io/pricing" class="try-ee badge badge-sm" data-tippy-content="Try Enterprise Edition">Try EE</a>
+			<div class="dropdown sidebar-help">
+				<a href="#" class="dropdown-toggle no-dropdown-caret" data-toggle="dropdown">
+					
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#question-circle-o'></use></svg>
+
+				</a>
+				<div class="dropdown-menu">
+					<a href="https://docs.onedev.io" class="dropdown-item" target="_blank">Documentation</a>
+					
+					<a href="https://code.onedev.io/onedev/server/~issues?query=%22State%22+is+%22Open%22" class="dropdown-item" target="_blank">Support &amp; Bug Report</a>
+					<a href="/~help/api" class="dropdown-item" target="_blank">RESTful API</a>
+					<a class="dropdown-item" href="/~help/incompatibilities">Incompatibilities</a>
+					<a class="dropdown-item" href="https://onedev.io/license-agreement" target="_blank">License Agreement</a>
+					<a class="dropdown-item" id="checkUpdate6b" href="#">Check Update</a>
+					<a href="https://onedev.io/pricing" class="try-ee dropdown-item d-none">Try Enterprise Edition</a>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="topbar" id="topbar8e">
+		<div class="topbar-left">
+			<a class="topbar-brand" href="/">
+				
+	<img class="brand-logo" src="/~img/logo.png">
+
+			</a>
+			<a class="sidebar-toggle topbar-link d-lg-none">
+				
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#menu'></use></svg>
+
+			</a>
+			<div class="topbar-title">
+		<a class="d-none d-sm-inline text-nowrap" href="/~projects?query=roots">Projects</a>
+		<a class="dropdown-triangle-indicator mx-1 d-none d-sm-inline-flex flex-shrink-0 align-items-center justify-content-center dropdown-link" id="favorites6c" href="#"><span></span></a>
+		<span class="project-path project-path-full d-inline-flex align-items-center text-truncate">
+			
+				<a class="text-truncate" id="link6d" href="/submodule-demo-project">
+					<span>submodule-demo-project</span>
+				</a>
+				<a class="dropdown-triangle-indicator mx-1 d-inline-flex flex-shrink-0 align-items-center justify-content-center dropdown-link" id="children6e" href="#"><span></span></a>
+				
+			
+		</span>
+		<a class="project-path project-path-compact text-nowrap" id="compactProjectPath6f" href="/submodule-demo-project"><span>submodule-demo-project</span></a>
+		<span class="project-path-compact-separator dot"></span>
+		<span class="text-nowrap">Overview</span>
+	</div>
+		</div>
+		<div class="topbar-right text-nowrap">
+			<a id="alerts8f" hidden="" data-wicket-placeholder=""></a>
+			<a class="new-version-status topbar-link d-none" id="newVersionStatus72" href="#" data-tippy-content="New version available. Red for security/critical update, yellow for bug fix, blue for feature update. Click to show changes. Disable in system setting"><img src="/~img/new-none.svg" onload="onedev.server.layout.onNewVersionStatusIconLoaded();"/></a>
+			
+			<a class="topbar-link dropdown-link" id="colorMode71" href="#" data-tippy-content="Color mode">
+				<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#auto'></use></svg>
+			</a>
+			<a class="topbar-link command-palette d-none d-md-inline" id="showCommandPalette70" href="#"></a>
+			<a class="topbar-link language-selector dropdown-link" id="languageSelector73" href="#" data-tippy-content="Language">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#globe'></use></svg>
+</a>
+			
+			<a class="user-info topbar-link dropdown-link" id="userInfo74" href="#">
+				<img id="avatar90" src="/avatars/generated/61646d696e3a31.png" class="avatar">
+				<span class="ml-1 d-none d-lg-inline">admin</span>
+			</a>
+		</div>
+	</div>
+	<div class="main autofit d-flex flex-column resize-aware">
+		
+	
+	<div class="project flex-grow-1 d-flex flex-column fit-content">
+		
+	<div class="project-overview p-2 p-sm-5">
+		<div class="card mb-4">
+			<div class="card-body">
+				<div class="summary d-flex">
+					<img class="mr-3 flex-shrink-0 avatar" id="avatar91" src="/avatars/project.png">
+					<div class="details flex-grow-1">
+						<div class="d-flex flex-wrap align-items-center row-gap-1">
+							<div class="project-path d-flex align-items-center text-nowrap mr-2">
+								<span class="path mb-0 h2 text-truncate">submodule-demo-project</span>
+								
+							</div>
+							
+							<span class="btn-group fork-info flex-shrink-0 ml-sm-auto">
+							    <a class="btn btn-sm btn-outline-secondary btn-hover-primary" href="/~projects?query=forks+of+%22submodule-demo-project%22"><span>0 forks</span></a>
+								<a class="btn btn-sm btn-outline-secondary btn-hover-primary btn-icon" id="forkNow75" href="#" data-tippy-content="Fork now">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#fork'></use></svg>
+</a>
+							</span>
+							
+						</div>
+						
+						
+						<div class="font-size-lg font-weight-bold mt-2">
+							<span>id: 34</span>
+						</div>
+						
+						
+						
+					</div>
+				</div>
+				
+				
+			</div>
+		</div>
+		
+		<div class="card children">
+			<div class="card-header">
+				<div class="card-title mb-0">Child Projects</div>
+			</div>
+			<div class="card-body">
+				<div id="body92">
+	<div class="project-list card no-autofocus">
+		<div class="card-body">
+			<div class="d-flex mb-4">
+				<form class="clearable-wrapper flex-grow-1" id="query7b" method="post" action="/submodule-demo-project/~projects?0-1.-children-body-query"><div id="query7b_hf_0" hidden="" class="hidden-fields"></div>
+					<div class="input-group">
+						<input spellcheck="false" autocomplete="off" class="form-control input-assist" value="" name="input" id="input7a" placeholder="Query/order projects">
+						<span class="input-group-append">
+							<button type="submit" class="btn btn-outline-secondary btn-icon" name="p::submit" id="submit7c" data-tippy-content="Query">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#magnify'></use></svg>
+</button>
+						</span>
+					</div>
+				</form>
+				<a class="btn btn-primary btn-icon flex-shrink-0 ml-3" href="/~projects/new?parent=34" data-tippy-content="Add child project">
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#plus'></use></svg>
+</a>
+			</div>
+			<div class="operations mb-4">
+				<a id="showSavedQueries93" hidden="" data-wicket-placeholder=""></a>
+				<a id="saveQuery94" hidden="" data-wicket-placeholder=""></a>
+				<a class="filter text-gray mr-4 mb-2 d-inline-block text-nowrap dropdown-link" id="filter76" href="#">
+					
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#filter'></use></svg>
+ Filter
+				</a>
+				<a class="order-by text-gray d-inline-block mb-2 mr-4 dropdown-link" id="orderBy77" href="#">
+					
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#sort'></use></svg>
+ Order By
+				</a>
+				<a class="operations d-inline-block mb-2 mr-4 text-gray dropdown-link" id="operations78" href="#">
+					
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#ellipsis-circle'></use></svg>
+ Operations
+				</a>
+				<a class="import-projects d-inline-block mb-2 mr-4 text-gray dropdown-link" id="importProjects79" href="#">
+					
+	<svg class="icon"><use xlink:href='/~icons-ver-1790564788725.svg#import'></use></svg>
+ Import
+				</a>
+			</div>
+			<div id="body95">
+				<div>
+  
+</div>
+				<table class="table" id="projects96">
+
+
+<thead>
+	
+	<tr class="headers">
+		
+			<th class="row-selector" scope="col"><span id="label8d">
+	<label class="checkbox"><input type="checkbox" id="checkbox8c"></label>
+</span></th>
+		
+			<th scope="col"><span></span></th>
+		
+	</tr>
+
+</thead>
+<tbody>
+	<tr class="even">
+		<td class="row-selector">
+			<div id="cell7e">
+	<label class="checkbox"><input type="checkbox" id="checkbox7d"></label>
+</div>
+		</td><td>
+			<div>
+		<div class="d-flex align-items-center flex-wrap row-gap-2 font-size-h5">
+			<a class="mr-2" id="path7f" href="/submodule-demo-project/parent-a">
+				<img id="avatar97" class="avatar" src="/avatars/project.png"> 
+				<span>parent-a</span>
+			</a> 
+			
+		</div>
+		<div class="mt-2 font-size-sm text-muted">submodule demo parent-a</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="code-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#files'></use></svg>
+
+	<a class="mr-2" href="/submodule-demo-project/parent-a/~files"><span>8 files</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/parent-a/~commits"><span>129 commits</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/parent-a/~branches"><span>3 branches</span></a>
+	<a class="mr-2" href="/submodule-demo-project/parent-a/~tags"><span>5 tags</span></a>
+</div>
+			
+			
+		</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="issue-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+		
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+
+		<a class="mr-2" href="/submodule-demo-project/parent-a/~issues?query=%22Project%22+is+current"><span>10 issues</span></a>
+	
+	
+		<a class="mr-2" href="/submodule-demo-project/parent-a/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Open%22" style="color:#2095F2"><span>6 Open</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/parent-a/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22In+Progress%22" style="color:#FFA700"><span>1 In Progress</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/parent-a/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Closed%22" style="color:#1BC5BD"><span>3 Closed</span></a>
+	
+</div>
+			
+			
+		</div>
+		
+		
+	</div>
+		</td>
+	</tr><tr class="odd">
+		<td class="row-selector">
+			<div id="cell81">
+	<label class="checkbox"><input type="checkbox" id="checkbox80"></label>
+</div>
+		</td><td>
+			<div>
+		<div class="d-flex align-items-center flex-wrap row-gap-2 font-size-h5">
+			<a class="mr-2" id="path82" href="/submodule-demo-project/parent-b">
+				<img id="avatar98" class="avatar" src="/avatars/project.png"> 
+				<span>parent-b</span>
+			</a> 
+			
+		</div>
+		<div class="mt-2 font-size-sm text-muted">submodule demo parent-b</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="code-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#files'></use></svg>
+
+	<a class="mr-2" href="/submodule-demo-project/parent-b/~files"><span>7 files</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/parent-b/~commits"><span>93 commits</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/parent-b/~branches"><span>2 branches</span></a>
+	<a class="mr-2" href="/submodule-demo-project/parent-b/~tags"><span>3 tags</span></a>
+</div>
+			
+			
+		</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="issue-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+		
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+
+		<a class="mr-2" href="/submodule-demo-project/parent-b/~issues?query=%22Project%22+is+current"><span>3 issues</span></a>
+	
+	
+		<a class="mr-2" href="/submodule-demo-project/parent-b/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Open%22" style="color:#2095F2"><span>2 Open</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/parent-b/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Closed%22" style="color:#1BC5BD"><span>1 Closed</span></a>
+	
+</div>
+			
+			
+		</div>
+		
+		
+	</div>
+		</td>
+	</tr><tr class="even">
+		<td class="row-selector">
+			<div id="cell84">
+	<label class="checkbox"><input type="checkbox" id="checkbox83"></label>
+</div>
+		</td><td>
+			<div>
+		<div class="d-flex align-items-center flex-wrap row-gap-2 font-size-h5">
+			<a class="mr-2" id="path85" href="/submodule-demo-project/child-c">
+				<img id="avatar99" class="avatar" src="/avatars/project.png"> 
+				<span>child-c</span>
+			</a> 
+			
+		</div>
+		<div class="mt-2 font-size-sm text-muted">submodule demo child-c</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="code-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#files'></use></svg>
+
+	<a class="mr-2" href="/submodule-demo-project/child-c/~files"><span>4 files</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-c/~commits"><span>62 commits</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-c/~branches"><span>2 branches</span></a>
+	<a class="mr-2" href="/submodule-demo-project/child-c/~tags"><span>2 tags</span></a>
+</div>
+			
+			
+		</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="issue-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+		
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+
+		<a class="mr-2" href="/submodule-demo-project/child-c/~issues?query=%22Project%22+is+current"><span>4 issues</span></a>
+	
+	
+		<a class="mr-2" href="/submodule-demo-project/child-c/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Open%22" style="color:#2095F2"><span>2 Open</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/child-c/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Closed%22" style="color:#1BC5BD"><span>2 Closed</span></a>
+	
+</div>
+			
+			
+		</div>
+		
+		
+	</div>
+		</td>
+	</tr><tr class="odd">
+		<td class="row-selector">
+			<div id="cell87">
+	<label class="checkbox"><input type="checkbox" id="checkbox86"></label>
+</div>
+		</td><td>
+			<div>
+		<div class="d-flex align-items-center flex-wrap row-gap-2 font-size-h5">
+			<a class="mr-2" id="path88" href="/submodule-demo-project/child-b">
+				<img id="avatar9a" class="avatar" src="/avatars/project.png"> 
+				<span>child-b</span>
+			</a> 
+			
+		</div>
+		<div class="mt-2 font-size-sm text-muted">submodule demo child-b</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="code-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#files'></use></svg>
+
+	<a class="mr-2" href="/submodule-demo-project/child-b/~files"><span>7 files</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-b/~commits"><span>188 commits</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-b/~branches"><span>3 branches</span></a>
+	<a class="mr-2" href="/submodule-demo-project/child-b/~tags"><span>6 tags</span></a>
+</div>
+			
+			
+		</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="issue-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+		
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+
+		<a class="mr-2" href="/submodule-demo-project/child-b/~issues?query=%22Project%22+is+current"><span>5 issues</span></a>
+	
+	
+		<a class="mr-2" href="/submodule-demo-project/child-b/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Open%22" style="color:#2095F2"><span>3 Open</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/child-b/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Closed%22" style="color:#1BC5BD"><span>2 Closed</span></a>
+	
+</div>
+			
+			
+		</div>
+		
+		
+	</div>
+		</td>
+	</tr><tr class="even">
+		<td class="row-selector">
+			<div id="cell8a">
+	<label class="checkbox"><input type="checkbox" id="checkbox89"></label>
+</div>
+		</td><td>
+			<div>
+		<div class="d-flex align-items-center flex-wrap row-gap-2 font-size-h5">
+			<a class="mr-2" id="path8b" href="/submodule-demo-project/child-lib">
+				<img id="avatar9b" class="avatar" src="/avatars/project.png"> 
+				<span>child-lib</span>
+			</a> 
+			
+		</div>
+		<div class="mt-2 font-size-sm text-muted">submodule demo child-lib</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="code-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#files'></use></svg>
+
+	<a class="mr-2" href="/submodule-demo-project/child-lib/~files"><span>6 files</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-lib/~commits"><span>93 commits</span></a>			
+	<a class="mr-2" href="/submodule-demo-project/child-lib/~branches"><span>2 branches</span></a>
+	<a class="mr-2" href="/submodule-demo-project/child-lib/~tags"><span>3 tags</span></a>
+</div>
+			
+			
+		</div>
+		<div class="d-flex flex-wrap project-summary">
+			<div class="issue-stats mt-2 d-flex align-items-center flex-wrap mr-3">
+	
+		
+	<svg class="icon mr-2"><use xlink:href='/~icons-ver-1790564788725.svg#issue'></use></svg>
+
+		<a class="mr-2" href="/submodule-demo-project/child-lib/~issues?query=%22Project%22+is+current"><span>3 issues</span></a>
+	
+	
+		<a class="mr-2" href="/submodule-demo-project/child-lib/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Open%22" style="color:#2095F2"><span>2 Open</span></a>
+	
+		<a class="mr-2" href="/submodule-demo-project/child-lib/~issues?query=%22Project%22+is+current+and+%22State%22+is+%22Closed%22" style="color:#1BC5BD"><span>1 Closed</span></a>
+	
+</div>
+			
+			
+		</div>
+		
+		
+	</div>
+		</td>
+	</tr>
+</tbody>
+
+</table>
+			</div>
+		</div>
+	</div>
+	
+	
+</div>
+			</div>
+		</div>
+	</div>
+	
+	
+	
+	
+
+	</div>
+	
+	
+	
+
+		
+		<div id="chat9c" hidden="" data-wicket-placeholder=""></div>
+	</div>
+
+	
+	
+	
+	
+	
+	
+
+	
+	<div id="session-feedback" class=" info">
+  
+</div>
+	<div id="ajax-loading-indicator"><div>Please wait...</div></div>
+	
+	<div class="connection-error error">
+		Connection lost or session expired, reload to recover
+	</div>
+	<div class="page-error error">
+		Page is in error, reload to recover
+	</div>
+	
+</body>
+</html>
